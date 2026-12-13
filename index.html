@@ -60,7 +60,7 @@ function grantXP(amount){xp+=amount;let gained=0;while(xp>=xpNext){xp-=xpNext;le
 function rewardEnemy(e){const values={goblin:{xp:18,gold:4},archer:{xp:22,gold:6},golem:{xp:55,gold:15}}[e.type]||{xp:15,gold:3};grantXP(values.xp);const coins=values.gold+Math.floor(Math.random()*4);gold+=coins;if(Math.random()<.18){relics++;$('hint').textContent='YADİGÂR PARÇASI BULUNDU!';}dropLoot(e);}
 function dropLoot(e){if(Math.random()>.38)return;const choices=[];for(const id of Object.keys(weaponCatalog))if(!ownedWeapons.includes(id))choices.push({type:'weapon',id,name:weaponCatalog[id].name});for(const a of armorCatalog)if(!ownedArmors.includes(a.id))choices.push({type:'armor',id:a.id,name:a.name});if(!choices.length){relics++;$('hint').textContent='YADİGÂR PARÇASI BULUNDU!';return;}const item=choices[Math.floor(Math.random()*choices.length)],orb=BABYLON.MeshBuilder.CreateSphere('lootDrop',{diameter:.48,segments:12},scene);orb.position=e.root.position.add(new BABYLON.Vector3(0,.55,0));orb.material=mat('lootGlow'+Math.random(),item.type==='weapon'?'#e2c27b':'#79b9c9',item.type==='weapon'?'#d69a35':'#397d9a');const ring=BABYLON.MeshBuilder.CreateTorus('lootRing',{diameter:.8,thickness:.055},scene);ring.position=orb.position.clone();ring.rotation.x=Math.PI/2;ring.material=mat('lootRingMat'+Math.random(),'#f0d99b','#a87a35');lootDrops.push({item,mesh:orb,ring});$('hint').textContent='GANİMET DÜŞTÜ! Yaklaş ve al.';}
 function getCharacterStats(){let w=weaponCatalog[equipment.weapon],a=equipment.armor;return{maxHp:baseCharacter.maxHp+a.maxHpBonus,damage:w.damage+baseCharacter.attackPower,range:w.range,cooldown:w.cooldown,projectileSpeed:w.projectileSpeed,moveSpeed:baseCharacter.moveSpeed+a.moveBonus,defense:a.defense,weaponName:w.name,style:w.style};}
-function updateEquipmentVisuals(){if(!playerVisuals)return;const a=equipment.armor.id;playerVisuals.bodyMat.diffuseColor=BABYLON.Color3.FromHexString(a==='iron'?'#77736a':a==='scout'?'#526b4d':'#596c79');playerVisuals.cloakMat.diffuseColor=BABYLON.Color3.FromHexString(a==='iron'?'#49433b':a==='scout'?'#344b35':'#282d39');const w=equipment.weapon;playerVisuals.blade.isVisible=w==='sword';playerVisuals.bow.isVisible=w==='bow';playerVisuals.bowVisual.isVisible=w==='bow';playerVisuals.staffOrb.isVisible=w==='staff';playerVisuals.staffShaft.isVisible=w==='staff';playerVisuals.crossguard.isVisible=w==='sword';playerVisuals.blade.material.diffuseColor=BABYLON.Color3.FromHexString('#d8e0e5');}
+function updateEquipmentVisuals(){if(!playerVisuals)return;const a=equipment.armor.id;playerVisuals.bodyMat.diffuseColor=BABYLON.Color3.FromHexString(a==='iron'?'#77736a':a==='scout'?'#526b4d':'#596c79');playerVisuals.cloakMat.diffuseColor=BABYLON.Color3.FromHexString(a==='iron'?'#49433b':a==='scout'?'#344b35':'#282d39');const w=equipment.weapon;playerVisuals.blade.isVisible=w==='sword';playerVisuals.bow.isVisible=w==='bow';playerVisuals.bowVisual.isVisible=w==='bow';playerVisuals.bowString.isVisible=w==='bow';playerVisuals.quiver.setEnabled(w==='bow');playerVisuals.bowPivot.setEnabled(w==='bow');playerVisuals.staffPivot.setEnabled(w==='staff');playerVisuals.staffOrb.isVisible=w==='staff';playerVisuals.staffShaft.isVisible=w==='staff';playerVisuals.staffRing.isVisible=w==='staff';playerVisuals.crossguard.isVisible=w==='sword';playerVisuals.blade.material.diffuseColor=BABYLON.Color3.FromHexString('#d8e0e5');}
 const $=id=>document.getElementById(id);
 const mat=(name,color,emissive=null)=>{let m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);if(emissive)m.emissiveColor=BABYLON.Color3.FromHexString(emissive);return m;};
 function makeScene(){
@@ -81,41 +81,54 @@ for(let i=0;i<34;i++){const a=i/34*Math.PI*2,r=10+Math.random()*7;makePine(Math.
 for(let i=0;i<24;i++){const a=Math.random()*Math.PI*2,r=7+Math.random()*9;makeRock(Math.cos(a)*r,Math.sin(a)*r,.35+Math.random()*.65);}
 for(let i=0;i<95;i++){const x=(Math.random()-.5)*29,z=(Math.random()-.5)*29;if(Math.hypot(x,z)<5)continue;const tuft=BABYLON.MeshBuilder.CreateCylinder('grassTuft',{height:.18+Math.random()*.22,diameterTop:.015,diameterBottom:.12,tessellation:4},scene);tuft.position.set(x,.1,z);tuft.rotation.z=(Math.random()-.5)*.6;tuft.material=grassMat;}
 let borderMat=mat('stone','#59605b');for(let i=-8;i<=8;i+=2){for(let z of [-15.8,15.8]){let b=BABYLON.MeshBuilder.CreateBox('ruin',{width:1.3,height:.7+Math.random()*.8,depth:1},scene);b.position.set(i,.35,z);b.material=borderMat;}for(let x of [-15.8,15.8]){let b=BABYLON.MeshBuilder.CreateBox('ruin',{width:1,height:.7+Math.random()*.8,depth:1.3},scene);b.position.set(x,.35,i);b.material=borderMat;}}
-let pmat=mat('heroSkin','#d6ad86'),armor=mat('armor','#596c79'),gold=mat('gold','#c79b5d'),blade=mat('blade','#d8e0e5'),dark=mat('dark','#282d39');
-const leather=mat('heroLeather','#49382f'),cloth=mat('heroCloth','#354d63'),trim=mat('heroTrim','#c6a36a'),hair=mat('heroHair','#342b29'),eyeMat=mat('heroEyes','#28232a'),bootMat=mat('heroBoots','#302a29');
-player=new BABYLON.TransformNode('heroRoot',scene);player.ellipsoid=new BABYLON.Vector3(.42,.9,.42);player.ellipsoidOffset=new BABYLON.Vector3(0,.9,0);
-const part=(n,t,o,p,m,s)=>{let x=t==='box'?BABYLON.MeshBuilder.CreateBox(n,o,scene):t==='sphere'?BABYLON.MeshBuilder.CreateSphere(n,o,scene):t==='cylinder'?BABYLON.MeshBuilder.CreateCylinder(n,o,scene):BABYLON.MeshBuilder.CreateCapsule(n,o,scene);x.parent=player;x.position.set(p[0],p[1],p[2]);x.material=m;if(s)x.scaling.set(s[0],s[1],s[2]);return x;};
-let body=part('heroBody','capsule',{height:1.48,radius:.38},[0,.91,0],armor);
-part('heroTunic','box',{width:.68,height:.88,depth:.43},[0,.91,.025],cloth);
-part('heroChestPanel','box',{width:.43,height:.58,depth:.035},[0,1.02,.25],trim);
-part('heroBelt','box',{width:.76,height:.12,depth:.48},[0,.58,0],leather);
-part('heroBuckle','box',{width:.13,height:.13,depth:.035},[0,.58,.255],gold);
-const leftArm=part('leftArm','capsule',{height:.83,radius:.145},[-.45,1.12,0],armor);leftArm.rotation.z=-.2;
-const rightArm=part('rightArm','capsule',{height:.83,radius:.145},[.45,1.12,0],armor);rightArm.rotation.z=.2;
-part('leftBracer','cylinder',{height:.34,diameter:.34,tessellation:8},[-.47,.94,.02],leather,[1,1,.85]);
-part('rightBracer','cylinder',{height:.34,diameter:.34,tessellation:8},[.47,.94,.02],gold,[1,1,.85]);
-const leftLeg=part('leftLeg','capsule',{height:.78,radius:.17},[-.2,.34,0],leather);
-const rightLeg=part('rightLeg','capsule',{height:.78,radius:.17},[.2,.34,0],leather);
-part('leftBoot','box',{width:.34,height:.24,depth:.48},[-.2,.12,.08],bootMat);
-part('rightBoot','box',{width:.34,height:.24,depth:.48},[.2,.12,.08],bootMat);
-part('shoulderL','sphere',{diameter:.46,segments:10},[-.45,1.49,0],gold,[1,.78,1]);
-part('shoulderR','sphere',{diameter:.46,segments:10},[.45,1.49,0],gold,[1,.78,1]);
-part('heroNeck','cylinder',{height:.22,diameter:.25,tessellation:10},[0,1.62,0],pmat);
-let head=part('heroHead','sphere',{diameter:.61,segments:16},[0,1.91,.015],pmat,[.88,1.05,.9]);
-part('heroHairCap','sphere',{diameter:.64,segments:12},[0,2.08,-.015],hair,[.94,.57,.94]);
-part('heroFringe','box',{width:.46,height:.16,depth:.16},[0,2.02,.245],hair);
-part('heroEyeL','sphere',{diameter:.055,segments:8},[-.12,1.94,.285],eyeMat);
-part('heroEyeR','sphere',{diameter:.055,segments:8},[.12,1.94,.285],eyeMat);
-const cloak=part('heroCloak','box',{width:.78,height:1.05,depth:.2},[0,.92,-.29],dark,[1,1,.72]);
-part('cloakPin','sphere',{diameter:.13,segments:8},[0,1.48,-.18],gold);
-let hand=part('weaponHandle','cylinder',{height:.55,diameter:.11,tessellation:8},[.49,1.05,.08],leather);
-let weap=part('weaponVisual','box',{width:.105,height:1.08,depth:.055},[.49,1.72,.08],blade);weap.name='weaponVisual';
-const crossguard=part('weaponGuard','box',{width:.38,height:.075,depth:.09},[.49,1.25,.08],gold);
-let bowVisual=part('playerBow','cylinder',{height:.95,diameter:.07,tessellation:8},[.49,1.55,.08],gold,[.72,1,1]);bowVisual.rotation.z=Math.PI/2;
-const bowCurve=part('bowCurve','torus',{diameter:.8,thickness:.045,tessellation:20},[.49,1.55,.08],gold);bowCurve.rotation.z=Math.PI/2;
-let staffOrb=part('staffCrystal','sphere',{diameter:.3,segments:12},[.49,2.18,.08],mat('staffCrystalMat','#b99aff','#925cff'));
-const staffShaft=part('staffShaft','cylinder',{height:1.45,diameter:.075,tessellation:8},[.49,1.55,.08],leather);
-playerVisuals={bodyMat:armor,cloakMat:dark,blade:weap,bow:bowCurve,staffOrb,leftLeg,rightLeg,leftArm,rightArm,weaponHandle:hand,crossguard,staffShaft,bowVisual};
+// Articulated stylized adventurer: pivot-based limbs and hand-held equipment.
+let pmat=mat('heroSkin','#d9ad88'),armor=mat('armor','#526d7c'),gold=mat('gold','#c99a58'),blade=mat('blade','#dce6eb'),dark=mat('cloak','#263746');
+const leather=mat('heroLeather','#49352d'),cloth=mat('heroCloth','#31556a'),trim=mat('heroTrim','#c6a36a'),hair=mat('heroHair','#302624'),eyeMat=mat('heroEyes','#211b20'),bootMat=mat('heroBoots','#302a29'),steel=mat('heroSteel','#aebbc2'),bowWood=mat('bowWood','#8d5935'),bowString=mat('bowString','#e5d8bd');
+player=new BABYLON.TransformNode('heroRoot',scene);player.ellipsoid=new BABYLON.Vector3(.4,.88,.4);player.ellipsoidOffset=new BABYLON.Vector3(0,.88,0);
+const node=(name,parent,pos)=>{const n=new BABYLON.TransformNode(name,scene);n.parent=parent;n.position.set(pos[0],pos[1],pos[2]);return n;};
+const part=(name,type,opts,parent,pos,material,scale)=>{let m=type==='box'?BABYLON.MeshBuilder.CreateBox(name,opts,scene):type==='sphere'?BABYLON.MeshBuilder.CreateSphere(name,opts,scene):type==='cylinder'?BABYLON.MeshBuilder.CreateCylinder(name,opts,scene):type==='torus'?BABYLON.MeshBuilder.CreateTorus(name,opts,scene):type==='tube'?BABYLON.MeshBuilder.CreateTube(name,opts,scene):BABYLON.MeshBuilder.CreateCapsule(name,opts,scene);m.parent=parent;m.position.set(pos[0],pos[1],pos[2]);m.material=material;if(scale)m.scaling.set(scale[0],scale[1],scale[2]);return m;};
+const hips=node('hips',player,[0,.94,0]);
+const torso=node('torso',player,[0,1.12,0]);
+part('undershirt','capsule',{height:1.12,radius:.34},torso,[0,0,0],leather,[1,1,.88]);
+part('rangerTunic','capsule',{height:1.05,radius:.36},torso,[0,.015,.015],cloth,[1,1,.9]);
+part('chestLeather','box',{width:.59,height:.62,depth:.12},torso,[0,.16,.31],armor,[1,1,.55]);
+part('chestTrim','box',{width:.08,height:.58,depth:.035},torso,[0,.16,.385],trim);
+part('belt','box',{width:.73,height:.13,depth:.48},torso,[0,-.35,0],leather);
+part('beltBuckle','box',{width:.14,height:.14,depth:.04},torso,[0,-.35,.255],gold);
+part('leftShoulder','sphere',{diameter:.48,segments:12},torso,[-.43,.43,0],gold,[1,.8,1]);
+part('rightShoulder','sphere',{diameter:.48,segments:12},torso,[.43,.43,0],gold,[1,.8,1]);
+const cloak=part('cloak','box',{width:.78,height:1.12,depth:.16},torso,[0,-.03,-.29],dark,[1,1,.65]);cloak.rotation.x=-.08;
+part('cloakCollar','box',{width:.62,height:.22,depth:.22},torso,[0,.48,-.12],leather);
+const neck=node('neck',player,[0,1.69,0]);part('neckSkin','cylinder',{height:.22,diameter:.24,tessellation:12},neck,[0,0,0],pmat);
+const head=node('head',player,[0,1.94,.015]);
+part('face','sphere',{diameter:.62,segments:20},head,[0,0,0],pmat,[.83,1.08,.88]);
+part('jaw','sphere',{diameter:.36,segments:12},head,[0,-.17,.12],pmat,[.9,.58,.75]);
+part('hairBack','sphere',{diameter:.66,segments:14},head,[0,.13,-.09],hair,[1,.8,1]);
+part('hairTop','sphere',{diameter:.68,segments:16},head,[0,.25,-.015],hair,[1,.52,1]);
+for(let i=0;i<5;i++){let tuft=part('hairLock'+i,'sphere',{diameter:.23,segments:10},head,[(i-2)*.105,.17+Math.abs(i-2)*.025,.22],hair,[.8,1.25,.75]);tuft.rotation.z=(i-2)*-.18;}
+for(const x of [-.125,.125]){part('eyeWhite','sphere',{diameter:.075,segments:10},head,[x,-.015,.257],steel,[1,.8,.45]);part('pupil','sphere',{diameter:.04,segments:8},head,[x,-.015,.291],eyeMat);}
+part('nose','sphere',{diameter:.09,segments:8},head,[0,-.105,.275],pmat,[.7,1,.7]);
+part('earL','sphere',{diameter:.16,segments:8},head,[-.27,.01,0],pmat,[.6,1,.7]);part('earR','sphere',{diameter:.16,segments:8},head,[.27,.01,0],pmat,[.6,1,.7]);
+const leftArm=node('leftArmPivot',torso,[-.43,.39,0]),rightArm=node('rightArmPivot',torso,[.43,.39,0]);
+for(const [side,pivot] of [['L',leftArm],['R',rightArm]]){part(side+'Sleeve','capsule',{height:.77,radius:.155},pivot,[0,-.34,0],armor);part(side+'Bracer','cylinder',{height:.32,diameter:.34,tessellation:10},pivot,[0,-.57,.025],leather);part(side+'Hand','sphere',{diameter:.22,segments:10},pivot,[0,-.72,.035],pmat);}
+const leftLeg=node('leftLegPivot',hips,[-.2,-.02,0]),rightLeg=node('rightLegPivot',hips,[.2,-.02,0]);
+for(const [side,pivot] of [['L',leftLeg],['R',rightLeg]]){part(side+'Thigh','capsule',{height:.62,radius:.17},pivot,[0,-.31,0],leather);part(side+'Greave','box',{width:.29,height:.48,depth:.12},pivot,[0,-.52,.14],armor);part(side+'Boot','box',{width:.34,height:.24,depth:.48},pivot,[0,-.68,.1],bootMat);}
+const rightHand=node('weaponHand',rightArm,[0,-.76,.04]);
+const swordHandle=part('swordGrip','cylinder',{height:.34,diameter:.075,tessellation:10},rightHand,[0,0,0],leather);swordHandle.rotation.x=Math.PI/2;
+const weap=part('weaponVisual','box',{width:.09,height:1.02,depth:.035},rightHand,[0,.62,.02],blade);weap.name='weaponVisual';weap.rotation.z=-.12;
+const crossguard=part('weaponGuard','box',{width:.34,height:.065,depth:.08},rightHand,[0,.18,.02],gold);
+const pommel=part('swordPommel','sphere',{diameter:.12,segments:10},rightHand,[0,-.2,.02],gold);
+const bowPivot=node('bowPivot',player,[.48,1.2,.12]);
+const bowPoints=[new BABYLON.Vector3(0,-.48,0),new BABYLON.Vector3(.2,-.35,0),new BABYLON.Vector3(.31,-.12,0),new BABYLON.Vector3(.33,.12,0),new BABYLON.Vector3(.2,.36,0),new BABYLON.Vector3(0,.48,0)];
+const bowCurve=part('actualCurvedBow','tube',{path:bowPoints,radius:.045,tessellation:10},bowPivot,[0,0,0],bowWood);
+const bowString= BABYLON.MeshBuilder.CreateLines('bowString',{points:[bowPoints[0],bowPoints[5]]},scene);bowString.parent=bowPivot;bowString.color=new BABYLON.Color3(.88,.82,.7);
+const bowGrip=part('bowGrip','cylinder',{height:.22,diameter:.075,tessellation:8},bowPivot,[0,0,0],leather);bowGrip.rotation.z=Math.PI/2;
+const quiver=node('quiver',torso,[-.3,.03,-.32]);quiver.rotation.x=-.22;part('quiverBody','cylinder',{height:.72,diameter:.2,tessellation:8},quiver,[0,0,0],leather);for(let i=0;i<3;i++){let arrow=part('quiverArrow'+i,'cylinder',{height:.55,diameter:.018,tessellation:6},quiver,[(i-1)*.055,.39,0],steel);arrow.rotation.z=(i-1)*.08;}
+const staffPivot=node('staffPivot',player,[.48,1.08,.1]);
+const staffShaft=part('staffShaft','cylinder',{height:1.7,diameter:.075,tessellation:10},staffPivot,[0,.4,0],leather);
+const staffOrb=part('staffCrystal','sphere',{diameter:.27,segments:16},staffPivot,[0,1.3,0],mat('staffCrystalMat','#b99aff','#925cff'));
+const staffRing=part('staffRing','torus',{diameter:.42,thickness:.035,tessellation:20},staffPivot,[0,1.3,0],gold);staffRing.rotation.x=Math.PI/2;
+playerVisuals={bodyMat:armor,cloakMat:dark,blade:weap,bow:bowCurve,bowVisual:bowCurve,bowString,staffOrb,staffShaft,staffRing,leftLeg,rightLeg,leftArm,rightArm,weaponHandle:swordHandle,crossguard,head,torso,bowPivot,staffPivot,rightHand,quiver};
 for(const mesh of player.getChildMeshes())shadows.addShadowCaster(mesh);
 updateEquipmentVisuals();
 camera.lockedTarget=player;
@@ -162,7 +175,7 @@ else{let target=null,best=stats.range;for(let e of enemies){let d=BABYLON.Vector
 function dodge(){if(!active||dodgeCooldown>0||stamina<25 )return;let m=moveVector();let len=Math.hypot(m.x,m.z);if(len>.05){dodgeDir={x:m.x/len,z:m.z/len};}else{dodgeDir={x:Math.sin(player.rotation.y),z:Math.cos(player.rotation.y)};}stamina-=25;dodgeCooldown=1.05;dodgeTime=.28;burst(player.position.add(new BABYLON.Vector3(0,.8,0)),'#9bc8d8');}
 function specialAttack(){if(!active||specialCooldown>0||dodgeTime>0)return;specialCooldown=8;const stats=getCharacterStats();const targets=enemies.filter(e=>BABYLON.Vector3.Distance(player.position,e.root.position)<(weapon==="sword"?4.6:weapon==="staff"?5.2:30));if(weapon==="sword"){slashEffect();for(const e of targets){e.hp-=stats.damage*2.4;hitFlash(e,"#f5bd55");burst(e.root.position.add(new BABYLON.Vector3(0,1,0)),"#ffd47c");}}else if(weapon==="staff"){const ring=BABYLON.MeshBuilder.CreateTorus("arcaneBurst",{diameter:5.5,thickness:.18,tessellation:48},scene);ring.position=player.position.add(new BABYLON.Vector3(0,.12,0));ring.material=mat("arcaneBurstMat","#b99aff","#925cff");addEffect(ring,.55);for(const e of targets){e.hp-=stats.damage*2.1;hitFlash(e,"#925cff");burst(e.root.position.add(new BABYLON.Vector3(0,1,0)),"#c5a6ff");}}else{const target=targets.sort((a,b)=>BABYLON.Vector3.Distance(player.position,a.root.position)-BABYLON.Vector3.Distance(player.position,b.root.position))[0];if(target){for(let i=0;i<3;i++){const orb=BABYLON.MeshBuilder.CreateSphere("rapidArrow",{diameter:.18},scene);orb.position=player.position.add(new BABYLON.Vector3((i-1)*.16,1.25,0));orb.material=mat("rapidArrowMat"+i,"#f2d7a0","#d6b36c");shots.push({mesh:orb,target,damage:stats.damage*.85,speed:stats.projectileSpeed*1.35,trail:0,isMagic:false});}}}}
 function moveVector(){let sx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+joy.x,sy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0)+joy.y,l=Math.hypot(sx,sy);if(l>1){sx/=l;sy/=l;}let right=camera.getDirection(BABYLON.Axis.X);right.y=0;right.normalize();let forward=camera.getDirection(BABYLON.Axis.Z);forward.y=0;forward.normalize();return{x:right.x*sx-forward.x*sy,z:right.z*sx-forward.z*sy};}
-function update(){if(!active)return;let dt=Math.min(engine.getDeltaTime()/1000,.04),m=moveVector();cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);specialCooldown=Math.max(0,specialCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);comboTimer=Math.max(0,comboTimer-dt);if(comboTimer===0)comboStep=0;stamina=Math.min(100,stamina+22*dt);let speed=getCharacterStats().moveSpeed;if(dodgeTime>0){player.position.x+=dodgeDir.x*speed*3.2*dt;player.position.z+=dodgeDir.z*speed*3.2*dt;}else{const nx=player.position.x+m.x*speed*dt,nz=player.position.z+m.z*speed*dt;let blockedX=false,blockedZ=false;for(const o of obstacles){const rr=o.r+.48;if(Math.hypot(nx-o.x,player.position.z-o.z)<rr)blockedX=true;if(Math.hypot(player.position.x-o.x,nz-o.z)<rr)blockedZ=true;}if(!blockedX)player.position.x=nx;if(!blockedZ)player.position.z=nz;}player.position.x=Math.max(-14,Math.min(14,player.position.x));player.position.z=Math.max(-14,Math.min(14,player.position.z));if(Math.hypot(m.x,m.z)>.08){player.rotation.y=Math.atan2(m.x,m.z);const gait=Math.sin(performance.now()*.012)*.48;playerVisuals.leftLeg.rotation.x=gait;playerVisuals.rightLeg.rotation.x=-gait;playerVisuals.leftArm.rotation.x=-gait*.55;playerVisuals.rightArm.rotation.x=gait*.55;}else{for(const part of [playerVisuals.leftLeg,playerVisuals.rightLeg,playerVisuals.leftArm,playerVisuals.rightArm])part.rotation.x*=.78;}
+function update(){if(!active)return;let dt=Math.min(engine.getDeltaTime()/1000,.04),m=moveVector();cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);specialCooldown=Math.max(0,specialCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);comboTimer=Math.max(0,comboTimer-dt);if(comboTimer===0)comboStep=0;stamina=Math.min(100,stamina+22*dt);let speed=getCharacterStats().moveSpeed;if(dodgeTime>0){player.position.x+=dodgeDir.x*speed*3.2*dt;player.position.z+=dodgeDir.z*speed*3.2*dt;}else{const nx=player.position.x+m.x*speed*dt,nz=player.position.z+m.z*speed*dt;let blockedX=false,blockedZ=false;for(const o of obstacles){const rr=o.r+.48;if(Math.hypot(nx-o.x,player.position.z-o.z)<rr)blockedX=true;if(Math.hypot(player.position.x-o.x,nz-o.z)<rr)blockedZ=true;}if(!blockedX)player.position.x=nx;if(!blockedZ)player.position.z=nz;}player.position.x=Math.max(-14,Math.min(14,player.position.x));player.position.z=Math.max(-14,Math.min(14,player.position.z));if(Math.hypot(m.x,m.z)>.08){player.rotation.y=Math.atan2(m.x,m.z);const gait=Math.sin(performance.now()*.009)*.62;playerVisuals.leftLeg.rotation.x=gait;playerVisuals.rightLeg.rotation.x=-gait;playerVisuals.leftArm.rotation.x=-gait*.38;playerVisuals.rightArm.rotation.x=gait*.38;playerVisuals.torso.rotation.z=Math.sin(performance.now()*.009*2)*.025;}else{for(const part of [playerVisuals.leftLeg,playerVisuals.rightLeg,playerVisuals.leftArm,playerVisuals.rightArm])part.rotation.x*=.78;playerVisuals.torso.rotation.z*=.8;}
 spawn-=dt;if(spawn<=0&&enemies.length<9){spawnEnemy();spawn=Math.max(.7,1.8-kills*.025);}
 for(let e of enemies){
  let dir=player.position.subtract(e.root.position);dir.y=0;let d=dir.length();
