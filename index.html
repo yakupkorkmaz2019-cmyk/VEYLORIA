@@ -81,20 +81,43 @@ for(let i=0;i<34;i++){const a=i/34*Math.PI*2,r=10+Math.random()*7;makePine(Math.
 for(let i=0;i<24;i++){const a=Math.random()*Math.PI*2,r=7+Math.random()*9;makeRock(Math.cos(a)*r,Math.sin(a)*r,.35+Math.random()*.65);}
 for(let i=0;i<95;i++){const x=(Math.random()-.5)*29,z=(Math.random()-.5)*29;if(Math.hypot(x,z)<5)continue;const tuft=BABYLON.MeshBuilder.CreateCylinder('grassTuft',{height:.18+Math.random()*.22,diameterTop:.015,diameterBottom:.12,tessellation:4},scene);tuft.position.set(x,.1,z);tuft.rotation.z=(Math.random()-.5)*.6;tuft.material=grassMat;}
 let borderMat=mat('stone','#59605b');for(let i=-8;i<=8;i+=2){for(let z of [-15.8,15.8]){let b=BABYLON.MeshBuilder.CreateBox('ruin',{width:1.3,height:.7+Math.random()*.8,depth:1},scene);b.position.set(i,.35,z);b.material=borderMat;}for(let x of [-15.8,15.8]){let b=BABYLON.MeshBuilder.CreateBox('ruin',{width:1,height:.7+Math.random()*.8,depth:1.3},scene);b.position.set(x,.35,i);b.material=borderMat;}}
-let pmat=mat('hero','#d6bd91'),armor=mat('armor','#596c79'),gold=mat('gold','#c79b5d'),blade=mat('blade','#d8e0e5'),dark=mat('dark','#282d39');
+let pmat=mat('heroSkin','#d6ad86'),armor=mat('armor','#596c79'),gold=mat('gold','#c79b5d'),blade=mat('blade','#d8e0e5'),dark=mat('dark','#282d39');
+const leather=mat('heroLeather','#49382f'),cloth=mat('heroCloth','#354d63'),trim=mat('heroTrim','#c6a36a'),hair=mat('heroHair','#342b29'),eyeMat=mat('heroEyes','#28232a'),bootMat=mat('heroBoots','#302a29');
 player=new BABYLON.TransformNode('heroRoot',scene);player.ellipsoid=new BABYLON.Vector3(.42,.9,.42);player.ellipsoidOffset=new BABYLON.Vector3(0,.9,0);
-let body=BABYLON.MeshBuilder.CreateCapsule('heroBody',{height:1.55,radius:.38},scene);body.parent=player;body.position.y=.85;body.material=armor;
-const limbMat=mat('heroLeather','#4b4038');
-const leftArm=BABYLON.MeshBuilder.CreateCapsule('leftArm',{height:.86,radius:.15},scene);leftArm.parent=player;leftArm.position.set(-.43,1.12,0);leftArm.rotation.z=-.22;leftArm.material=armor;
-const rightArm=BABYLON.MeshBuilder.CreateCapsule('rightArm',{height:.86,radius:.15},scene);rightArm.parent=player;rightArm.position.set(.43,1.12,0);rightArm.rotation.z=.22;rightArm.material=armor;
-const leftLeg=BABYLON.MeshBuilder.CreateCapsule('leftLeg',{height:.82,radius:.18},scene);leftLeg.parent=player;leftLeg.position.set(-.2,.35,0);leftLeg.material=limbMat;
-const rightLeg=BABYLON.MeshBuilder.CreateCapsule('rightLeg',{height:.82,radius:.18},scene);rightLeg.parent=player;rightLeg.position.set(.2,.35,0);rightLeg.material=limbMat;
-const shoulderL=BABYLON.MeshBuilder.CreateSphere('shoulderL',{diameter:.43,segments:8},scene);shoulderL.parent=player;shoulderL.position.set(-.43,1.48,0);shoulderL.scaling.y=.75;shoulderL.material=gold;
-const shoulderR=BABYLON.MeshBuilder.CreateSphere('shoulderR',{diameter:.43,segments:8},scene);shoulderR.parent=player;shoulderR.position.set(.43,1.48,0);shoulderR.scaling.y=.75;shoulderR.material=gold;
-let head=BABYLON.MeshBuilder.CreateSphere('heroHead',{diameter:.58,segments:12},scene);head.parent=player;head.position.y=1.82;head.material=pmat;
-let cloak=BABYLON.MeshBuilder.CreateBox('cloak',{width:.78,height:.9,depth:.18},scene);cloak.parent=player;cloak.position.set(0,.92,-.28);cloak.material=dark;
-let hand=BABYLON.MeshBuilder.CreateBox('weaponHandle',{width:.12,height:.55,depth:.12},scene);hand.parent=player;hand.position.set(.48,1.05,.08);hand.material=gold;
-let weap=BABYLON.MeshBuilder.CreateBox('weaponVisual',{width:.1,height:1.05,depth:.08},scene);weap.parent=player;weap.position.set(.48,1.72,.08);weap.material=blade;weap.name='weaponVisual';let bowVisual=BABYLON.MeshBuilder.CreateTorus('playerBow',{diameter:.78,thickness:.055,tessellation:20},scene);bowVisual.parent=player;bowVisual.position.set(.48,1.55,.08);bowVisual.rotation.z=Math.PI/2;bowVisual.scaling.x=.72;bowVisual.material=gold;let staffOrb=BABYLON.MeshBuilder.CreateSphere('staffCrystal',{diameter:.3,segments:12},scene);staffOrb.parent=player;staffOrb.position.set(.48,2.18,.08);staffOrb.material=mat('staffCrystalMat','#b99aff','#925cff');playerVisuals={bodyMat:armor,cloakMat:dark,blade:weap,bow:bowVisual,staffOrb,leftLeg,rightLeg,leftArm,rightArm};for(const mesh of [body,head,cloak,hand,weap,bowVisual,staffOrb,leftArm,rightArm,leftLeg,rightLeg,shoulderL,shoulderR])shadows.addShadowCaster(mesh);updateEquipmentVisuals();
+const part=(n,t,o,p,m,s)=>{let x=t==='box'?BABYLON.MeshBuilder.CreateBox(n,o,scene):t==='sphere'?BABYLON.MeshBuilder.CreateSphere(n,o,scene):t==='cylinder'?BABYLON.MeshBuilder.CreateCylinder(n,o,scene):BABYLON.MeshBuilder.CreateCapsule(n,o,scene);x.parent=player;x.position.set(p[0],p[1],p[2]);x.material=m;if(s)x.scaling.set(s[0],s[1],s[2]);return x;};
+let body=part('heroBody','capsule',{height:1.48,radius:.38},[0,.91,0],armor);
+part('heroTunic','box',{width:.68,height:.88,depth:.43},[0,.91,.025],cloth);
+part('heroChestPanel','box',{width:.43,height:.58,depth:.035},[0,1.02,.25],trim);
+part('heroBelt','box',{width:.76,height:.12,depth:.48},[0,.58,0],leather);
+part('heroBuckle','box',{width:.13,height:.13,depth:.035},[0,.58,.255],gold);
+const leftArm=part('leftArm','capsule',{height:.83,radius:.145},[-.45,1.12,0],armor);leftArm.rotation.z=-.2;
+const rightArm=part('rightArm','capsule',{height:.83,radius:.145},[.45,1.12,0],armor);rightArm.rotation.z=.2;
+part('leftBracer','cylinder',{height:.34,diameter:.34,tessellation:8},[-.47,.94,.02],leather,[1,1,.85]);
+part('rightBracer','cylinder',{height:.34,diameter:.34,tessellation:8},[.47,.94,.02],gold,[1,1,.85]);
+const leftLeg=part('leftLeg','capsule',{height:.78,radius:.17},[-.2,.34,0],leather);
+const rightLeg=part('rightLeg','capsule',{height:.78,radius:.17},[.2,.34,0],leather);
+part('leftBoot','box',{width:.34,height:.24,depth:.48},[-.2,.12,.08],bootMat);
+part('rightBoot','box',{width:.34,height:.24,depth:.48},[.2,.12,.08],bootMat);
+part('shoulderL','sphere',{diameter:.46,segments:10},[-.45,1.49,0],gold,[1,.78,1]);
+part('shoulderR','sphere',{diameter:.46,segments:10},[.45,1.49,0],gold,[1,.78,1]);
+part('heroNeck','cylinder',{height:.22,diameter:.25,tessellation:10},[0,1.62,0],pmat);
+let head=part('heroHead','sphere',{diameter:.61,segments:16},[0,1.91,.015],pmat,[.88,1.05,.9]);
+part('heroHairCap','sphere',{diameter:.64,segments:12},[0,2.08,-.015],hair,[.94,.57,.94]);
+part('heroFringe','box',{width:.46,height:.16,depth:.16},[0,2.02,.245],hair);
+part('heroEyeL','sphere',{diameter:.055,segments:8},[-.12,1.94,.285],eyeMat);
+part('heroEyeR','sphere',{diameter:.055,segments:8},[.12,1.94,.285],eyeMat);
+const cloak=part('heroCloak','box',{width:.78,height:1.05,depth:.2},[0,.92,-.29],dark,[1,1,.72]);
+part('cloakPin','sphere',{diameter:.13,segments:8},[0,1.48,-.18],gold);
+let hand=part('weaponHandle','cylinder',{height:.55,diameter:.11,tessellation:8},[.49,1.05,.08],leather);
+let weap=part('weaponVisual','box',{width:.105,height:1.08,depth:.055},[.49,1.72,.08],blade);weap.name='weaponVisual';
+const crossguard=part('weaponGuard','box',{width:.38,height:.075,depth:.09},[.49,1.25,.08],gold);
+let bowVisual=part('playerBow','cylinder',{height:.95,diameter:.07,tessellation:8},[.49,1.55,.08],gold,[.72,1,1]);bowVisual.rotation.z=Math.PI/2;
+const bowCurve=part('bowCurve','torus',{diameter:.8,thickness:.045,tessellation:20},[.49,1.55,.08],gold);bowCurve.rotation.z=Math.PI/2;
+let staffOrb=part('staffCrystal','sphere',{diameter:.3,segments:12},[.49,2.18,.08],mat('staffCrystalMat','#b99aff','#925cff'));
+const staffShaft=part('staffShaft','cylinder',{height:1.45,diameter:.075,tessellation:8},[.49,1.55,.08],leather);
+playerVisuals={bodyMat:armor,cloakMat:dark,blade:weap,bow:bowCurve,staffOrb,leftLeg,rightLeg,leftArm,rightArm,weaponHandle:hand,crossguard,staffShaft,bowVisual};
+for(const mesh of player.getChildMeshes())shadows.addShadowCaster(mesh);
+updateEquipmentVisuals();
 camera.lockedTarget=player;
 scene.onBeforeRenderObservable.add(()=>{if(player&&camera)camera.target.copyFrom(player.position);});
 }
