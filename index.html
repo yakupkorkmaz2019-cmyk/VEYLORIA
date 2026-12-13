@@ -30,17 +30,21 @@
 <div id="hud"><div class="top"><div class="panel"><b>VEYLORIA</b><div id="health"><div id="hpFill"></div></div><small id="hpText">Can: 100 / 100</small><div id="stamina"><div id="staminaFill"></div></div><small id="staminaText">Dayanıklılık: 100</small></div><div class="panel" id="weaponText">Kılıç</div><button id="inventoryToggle">ÇANTA</button><div class="panel">Puan: <b id="score">0</b><br>Düşman: <b id="kills">0</b></div></div><div id="hint">Joystick ile hareket et · Saldır'a dokun</div><div id="controls"><div id="stick"><div id="knob"></div></div><div id="actionButtons"><button id="dodge">KAÇ</button><button id="special">ÖZEL</button><button id="attack">SALDIR</button></div></div></div>
 <div id="inventory"><div class="card"><div class="invHead"><div><div class="eyebrow">DONANIM</div><h2 style="margin:5px 0;color:#f0e4c9;font:28px Georgia">Envanter</h2></div><button class="invClose" id="inventoryClose">KAPAT ✕</button></div><p class="sub">Savaş tarzını silahın, dayanıklılığını zırhın belirler.</p><div class="invSection">SİLAHLAR</div><div id="weaponItems"></div><div class="invSection">ZIRH</div><div id="armorItems"></div><p class="sub" id="statSummary"></p></div></div><div id="result"><div class="card"><div class="eyebrow">SAVAŞ BİTTİ</div><h2 style="font:36px Georgia;color:#e8d6b4">Yolculuk sürüyor</h2><p id="resultText" class="sub"></p><button id="again">TEKRAR DENE</button></div></div>
 <script>
-(()=> {
+(()=>{
+ const status=document.createElement('p');
+ status.id='launchStatus';status.className='sub';
+ status.style.cssText='font-size:12px;margin:10px 0 0;color:#f0c98a;min-height:18px;text-align:center';
+ const card=document.querySelector('#menu .card');if(card)card.appendChild(status);
+ let lastError='';
+ window.addEventListener('error',e=>{lastError=e.message||'Bilinmeyen JavaScript hatası';status.textContent='Başlatma hatası: '+lastError;});
+ window.addEventListener('unhandledrejection',e=>{lastError=String(e.reason||'Başlatma hatası');status.textContent='Başlatma hatası: '+lastError;});
  const start=document.getElementById('start');
- if(start) start.addEventListener('click',()=>{
-  if(!window.BABYLON){
-   const p=document.querySelector('#menu .sub:last-child');
-   if(p)p.textContent='3D motoru yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.';
-  }
+ if(start)start.addEventListener('click',()=>{
+  status.textContent=window.BABYLON?'3D dünya hazırlanıyor…':'3D motoru yüklenemedi. İnternet bağlantısını kontrol edip yenile.';
+  setTimeout(()=>{if(!document.body.classList.contains('playing'))status.textContent=lastError?'Başlatılamadı: '+lastError:(!window.BABYLON?'3D motoru yüklenemedi.':'Oyun başlatılamadı. Hata ayrıntısı alınamadı.');},1800);
  },true);
  document.querySelectorAll('.weapon').forEach(b=>b.addEventListener('click',()=>{
-  document.querySelectorAll('.weapon').forEach(x=>x.classList.remove('selected'));
-  b.classList.add('selected');
+  document.querySelectorAll('.weapon').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');
  },true));
 })();
 </script>
