@@ -1,22 +1,23 @@
 # VEYLORIA
 
-VEYLORIA is a stylized fantasy action-RPG prototype for mobile-first play. The player's combat style is defined by their chosen weapon and equipment rather than a permanent class.
+VEYLORIA is a stylized fantasy action-RPG in development. The player's combat style is shaped by weapons and equipment rather than a permanent character class.
 
-## Prototype 0.1
+## Prototype 0.2 — first 3D combat preview
 
-The first browser-playable combat prototype is in `index.html`.
+The browser prototype is in `index.html`. It now uses Babylon.js to render a simple 3D arena, player character, enemies, and weapon attacks.
 
 ### Run it
 
-Open `index.html` from the repository in a browser, or enable GitHub Pages for this repository and visit the published site.
+Open the GitHub Pages site in a modern browser. An internet connection is currently required because Babylon.js is loaded from its official CDN.
 
 ### Current features
 
-- Weapon choice: sword, bow, or staff
+- 3D arena with a follow camera and simple low-poly characters
+- Choose a sword, bow, or magic staff
 - Touch joystick and attack button for mobile
 - Keyboard movement (WASD / arrow keys) and Space to attack
-- Enemy waves, health, score, and restart
+- Enemies, health, score, and restart
 
 ### Current limitations
 
-This is a lightweight 2D browser prototype, not the final 3D Android game. It requires a browser and is not an installable APK yet.
+This is an early 3D browser prototype, not the finished game. It is not yet an offline Android APK. The next development stages are improving the world, character animation, combat feel, equipment, and eventually packaging a self-contained Android build.
