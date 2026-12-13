@@ -51,7 +51,7 @@
 <script>
 (()=>{
 const canvas=document.getElementById('renderCanvas'),engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true});
-let scene,camera,player,weapon='sword',enemies=[],shots=[],score=0,kills=0,hp=100,stamina=100,active=false,spawn=0,cooldown=0,dodgeCooldown=0,dodgeTime=0,dodgeDir={x:0,z:1},specialCooldown=0,comboStep=0,comboTimer=0,joy={x:0,y:0},joyOn=false,joyPointerId=null,keys={};
+let scene,camera,player,weapon='sword',enemies=[],shots=[],hostileShots=[],score=0,kills=0,hp=100,stamina=100,active=false,spawn=0,cooldown=0,dodgeCooldown=0,dodgeTime=0,dodgeDir={x:0,z:1},specialCooldown=0,comboStep=0,comboTimer=0,joy={x:0,y:0},joyOn=false,joyPointerId=null,keys={};
 const weaponCatalog={sword:{name:'Kılıç',style:'Yakın dövüş',damage:2,range:3.2,cooldown:.55,projectileSpeed:0},bow:{name:'Yay',style:'Uzak saldırı',damage:1,range:30,cooldown:.42,projectileSpeed:18},staff:{name:'Asa',style:'Büyü',damage:2,range:30,cooldown:.62,projectileSpeed:13}};
 const equipment={weapon:'sword',armor:{id:'traveler',name:'Gezgin Zırhı',defense:0,maxHpBonus:0,moveBonus:0}};
 const armorCatalog=[{id:'traveler',name:'Gezgin Zırhı',description:'Dengeli başlangıç zırhı',defense:0,maxHpBonus:0,moveBonus:0},{id:'scout',name:'İzci Derisi',description:'Hafif yapı · +1 hareket hızı',defense:0,maxHpBonus:0,moveBonus:1},{id:'iron',name:'Demir Muhafız',description:'Ağır koruma · +3 savunma, +25 can',defense:3,maxHpBonus:25,moveBonus:-.6}];
@@ -77,12 +77,36 @@ let weap=BABYLON.MeshBuilder.CreateBox('weaponVisual',{width:.1,height:weapon===
 camera.lockedTarget=player;
 scene.onBeforeRenderObservable.add(()=>{if(player&&camera)camera.target.copyFrom(player.position);});
 }
-function spawnEnemy(){let a=Math.random()*Math.PI*2,r=12+Math.random()*3,root=new BABYLON.TransformNode('enemy',scene);root.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
-let skin=mat('enemySkin'+Math.random(),'#96565a'),eye=mat('enemyEye'+Math.random(),'#f0b66f','#8e4d2c');
-let torso=BABYLON.MeshBuilder.CreateSphere('enemyBody',{diameter:1.05,segments:8},scene);torso.parent=root;torso.position.y=.65;torso.scaling.y=1.15;torso.material=skin;
-let head=BABYLON.MeshBuilder.CreateSphere('enemyHead',{diameter:.55,segments:8},scene);head.parent=root;head.position.y=1.35;head.material=skin;
-for(let x of [-.13,.13]){let e=BABYLON.MeshBuilder.CreateSphere('eye',{diameter:.09},scene);e.parent=root;e.position.set(x,1.4,.24);e.material=eye;}
-enemies.push({root,hp:weapon==='staff'?3:2,speed:1.35+Math.random()*.55,hit:0,skin,parts:[torso,head]});}
+function spawnEnemy(){
+ const roll=Math.random(),type=roll<.48?'goblin':roll<.8?'archer':'golem';
+ const cfg={
+  goblin:{name:'Goblin',hp:34,speed:1.65,range:1.35,damage:7,rate:1.15,color:'#96565a'},
+  archer:{name:'İskelet Okçu',hp:25,speed:1.25,range:7.5,damage:6,rate:1.9,color:'#b8b1a0'},
+  golem:{name:'Taş Golemi',hp:95,speed:.72,range:1.65,damage:16,rate:2.15,color:'#777d80'}
+ }[type];
+ const a=Math.random()*Math.PI*2,r=12+Math.random()*3,root=new BABYLON.TransformNode(type,scene);
+ root.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
+ const skin=mat('enemySkin'+Math.random(),cfg.color),eye=mat('enemyEye'+Math.random(),'#f0b66f','#8e4d2c');
+ let torso,head;
+ if(type==='golem'){
+  torso=BABYLON.MeshBuilder.CreateBox('golemBody',{width:1.35,height:1.45,depth:1.05},scene);torso.scaling.y=1;
+  head=BABYLON.MeshBuilder.CreateBox('golemHead',{width:.85,height:.72,depth:.8},scene);head.position.y=1.18;
+ }else if(type==='archer'){
+  torso=BABYLON.MeshBuilder.CreateCapsule('skeletonBody',{height:1.25,radius:.27},scene);
+  head=BABYLON.MeshBuilder.CreateSphere('skeletonSkull',{diameter:.58,segments:8},scene);head.position.y=1.28;
+ }else{
+  torso=BABYLON.MeshBuilder.CreateSphere('goblinBody',{diameter:1.05,segments:8},scene);torso.scaling.y=1.15;
+  head=BABYLON.MeshBuilder.CreateSphere('goblinHead',{diameter:.55,segments:8},scene);head.position.y=1.35;
+ }
+ torso.parent=root;torso.position.y=type==='golem'?.78:.65;torso.material=skin;
+ head.parent=root;if(type==='golem')head.position.y=1.65;head.material=skin;
+ for(const x of [-.14,.14]){const e=BABYLON.MeshBuilder.CreateSphere('enemyEye',{diameter:.09},scene);e.parent=root;e.position.set(x,type==='golem'?1.72:1.4,.34);e.material=eye;}
+ if(type==='golem'){for(const x of [-.78,.78]){const arm=BABYLON.MeshBuilder.CreateBox('golemArm',{width:.38,height:1.05,depth:.4},scene);arm.parent=root;arm.position.set(x,.75,0);arm.material=skin;}}
+ if(type==='archer){const bow=BABYLON.MeshBuilder.CreateTorus('boneBow',{diameter:.7,thickness:.045},scene);bow.parent=root;bow.position.set(.42,.95,.18);bow.scaling.x=.65;bow.material=mat('bowMat'+Math.random(),'#8c765c');}
+ const barBack=BABYLON.MeshBuilder.CreateBox('enemyHpBack',{width:1.05,height:.1,depth:.06},scene);barBack.parent=root;barBack.position.y=2.18;barBack.material=mat('hpBack'+Math.random(),'#351f25');
+ const barFill=BABYLON.MeshBuilder.CreateBox('enemyHpFill',{width:1,height:.075,depth:.075},scene);barFill.parent=root;barFill.position.set(0,2.18,-.01);barFill.material=mat('hpFill'+Math.random(),'#c75b63');barFill.metadata={fullWidth:1};
+ enemies.push({type,name:cfg.name,root,hp:cfg.hp,maxHp:cfg.hp,speed:cfg.speed,attackRange:cfg.range,damage:cfg.damage,attackRate:cfg.rate,attackCooldown:.7,hit:0,skin,barFill});
+}
 const effects=[];
 function addEffect(mesh,life=.28){effects.push({mesh,life,max:life});return mesh;}
 function burst(pos,color){for(let i=0;i<9;i++){let p=BABYLON.MeshBuilder.CreateSphere('spark',{diameter:.11},scene);p.position=pos.clone().add(new BABYLON.Vector3((Math.random()-.5)*.8,Math.random()*.8,(Math.random()-.5)*.8));p.material=mat('sparkMat'+Math.random(),color,color);p.metadata={velocity:new BABYLON.Vector3((Math.random()-.5)*3,Math.random()*3,(Math.random()-.5)*3)};addEffect(p,.38);}}
@@ -96,14 +120,47 @@ function specialAttack(){if(!active||specialCooldown>0||dodgeTime>0)return;speci
 function moveVector(){let sx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+joy.x,sy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0)+joy.y,l=Math.hypot(sx,sy);if(l>1){sx/=l;sy/=l;}let right=camera.getDirection(BABYLON.Axis.X);right.y=0;right.normalize();let forward=camera.getDirection(BABYLON.Axis.Z);forward.y=0;forward.normalize();return{x:right.x*sx-forward.x*sy,z:right.z*sx-forward.z*sy};}
 function update(){if(!active)return;let dt=Math.min(engine.getDeltaTime()/1000,.04),m=moveVector();cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);specialCooldown=Math.max(0,specialCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);comboTimer=Math.max(0,comboTimer-dt);if(comboTimer===0)comboStep=0;stamina=Math.min(100,stamina+22*dt);let speed=getCharacterStats().moveSpeed;if(dodgeTime>0){player.position.x+=dodgeDir.x*speed*3.2*dt;player.position.z+=dodgeDir.z*speed*3.2*dt;}else{player.position.x+=m.x*speed*dt;player.position.z+=m.z*speed*dt;}player.position.x=Math.max(-14,Math.min(14,player.position.x));player.position.z=Math.max(-14,Math.min(14,player.position.z));if(Math.hypot(m.x,m.z)>.08)player.rotation.y=Math.atan2(m.x,m.z);
 spawn-=dt;if(spawn<=0&&enemies.length<9){spawnEnemy();spawn=Math.max(.7,1.8-kills*.025);}
-for(let e of enemies){let dir=player.position.subtract(e.root.position);dir.y=0;let d=dir.length();if(d>1.05){dir.normalize();e.root.position.addInPlace(dir.scale(e.speed*dt));e.root.rotation.y=Math.atan2(dir.x,dir.z);}else if(dodgeTime<=0){let incoming=Math.max(1,8-getCharacterStats().defense);hp-=incoming*dt;}}
+for(let e of enemies){
+ let dir=player.position.subtract(e.root.position);dir.y=0;let d=dir.length();
+ e.attackCooldown=Math.max(0,e.attackCooldown-dt);
+ if(e.type==='archer'){
+  if(d>8){dir.normalize();e.root.position.addInPlace(dir.scale(e.speed*dt));}
+  else if(d<5){dir.normalize();e.root.position.subtractInPlace(dir.scale(e.speed*dt));}
+  if(d<=11&&d>=4.5&&e.attackCooldown<=0){
+   const bolt=BABYLON.MeshBuilder.CreateSphere('enemyArrow',{diameter:.2},scene);
+   bolt.position=e.root.position.add(new BABYLON.Vector3(0,1.15,0));
+   bolt.material=mat('enemyArrowMat'+Math.random(),'#e0d7bd','#b7a98c');
+   const aim=player.position.add(new BABYLON.Vector3(0,.85,0)).subtract(bolt.position).normalize();
+   hostileShots.push({mesh:bolt,dir:aim,speed:8.5,damage:e.damage,life:2.2});e.attackCooldown=e.attackRate;
+  }
+ }else if(d>e.attackRange){
+  dir.normalize();e.root.position.addInPlace(dir.scale(e.speed*dt));
+ }else if(e.attackCooldown<=0&&dodgeTime<=0){
+  hp-=Math.max(1,e.damage-getCharacterStats().defense);e.attackCooldown=e.attackRate;
+  burst(player.position.add(new BABYLON.Vector3(0,.8,0)),e.type==='golem'?'#a6a6a0':'#d28b73');
+ }
+ if(d>.08)e.root.rotation.y=Math.atan2(dir.x,dir.z);
+ e.barFill.scaling.x=Math.max(.001,e.hp/e.maxHp);
+ e.barFill.position.x=-(1-e.hp/e.maxHp)*.5;
+}
 for(let s of shots){if(!s.target.root.isDisposed()){let dest=s.target.root.position.add(new BABYLON.Vector3(0,1,0)),dir=dest.subtract(s.mesh.position),d=dir.length();s.trail-=dt;if(s.trail<=0){let tail=BABYLON.MeshBuilder.CreateSphere('trail',{diameter:s.isMagic?.13:.07},scene);tail.position.copyFrom(s.mesh.position);tail.material=mat('trailMat'+Math.random(),s.isMagic?'#b99aff':'#f3d99b',s.isMagic?'#8c55ed':'#c69a50');addEffect(tail,.22);s.trail=s.isMagic?.035:.055;}if(d<.65){s.target.hp-=s.damage;hitFlash(s.target,s.isMagic?'#7044bd':'#9a783e');burst(dest,s.isMagic?'#c5a6ff':'#f4d28b');s.mesh.dispose();s.done=true;}else{s.mesh.position.addInPlace(dir.normalize().scale(s.speed*dt));}}else{s.mesh.dispose();s.done=true;}}
-shots=shots.filter(s=>!s.done);for(let fx of effects){fx.life-=dt;if(fx.mesh.metadata&&fx.mesh.metadata.velocity){fx.mesh.position.addInPlace(fx.mesh.metadata.velocity.scale(dt));fx.mesh.scaling.scaleInPlace(.94);}if(fx.mesh.material&&fx.mesh.material.alpha!==undefined)fx.mesh.material.alpha=Math.max(0,fx.life/fx.max);if(fx.life<=0)fx.mesh.dispose();}for(let e of enemies){if(e.hit>0){e.hit=Math.max(0,e.hit-dt);if(e.hit===0&&e.skin)e.skin.emissiveColor.set(0,0,0);}}for(let i=effects.length-1;i>=0;i--)if(effects[i].life<=0)effects.splice(i,1);
+shots=shots.filter(s=>!s.done);
+ for(let s of hostileShots){
+  s.life-=dt;
+  if(s.life<=0||s.mesh.isDisposed()){s.mesh.dispose();s.done=true;continue;}
+  s.mesh.position.addInPlace(s.dir.scale(s.speed*dt));
+  if(BABYLON.Vector3.Distance(s.mesh.position,player.position.add(new BABYLON.Vector3(0,.85,0)))<.72){
+   if(dodgeTime<=0)hp-=Math.max(1,s.damage-getCharacterStats().defense);
+   burst(s.mesh.position,'#d8c9a7');s.mesh.dispose();s.done=true;
+  }
+ }
+ hostileShots=hostileShots.filter(s=>!s.done);
+ for(let fx of effects){fx.life-=dt;if(fx.mesh.metadata&&fx.mesh.metadata.velocity){fx.mesh.position.addInPlace(fx.mesh.metadata.velocity.scale(dt));fx.mesh.scaling.scaleInPlace(.94);}if(fx.mesh.material&&fx.mesh.material.alpha!==undefined)fx.mesh.material.alpha=Math.max(0,fx.life/fx.max);if(fx.life<=0)fx.mesh.dispose();}for(let e of enemies){if(e.hit>0){e.hit=Math.max(0,e.hit-dt);if(e.hit===0&&e.skin)e.skin.emissiveColor.set(0,0,0);}}for(let i=effects.length-1;i>=0;i--)if(effects[i].life<=0)effects.splice(i,1);
 enemies=enemies.filter(e=>{if(e.hp<=0){score+=10;kills++;burst(e.root.position.add(new BABYLON.Vector3(0,1,0)),'#b7a18a');e.root.dispose();return false;}return true;});
 let stats=getCharacterStats();$('hpFill').style.width=Math.max(0,hp/stats.maxHp*100)+'%';$('hpText').textContent='Can: '+Math.ceil(Math.max(0,hp))+' / '+stats.maxHp;$('staminaFill').style.width=stamina+'%';$('staminaText').textContent='Dayanıklılık: '+Math.ceil(stamina);$('special').textContent=specialCooldown>0?'ÖZEL '+specialCooldown.toFixed(1)+'s':'ÖZEL';$('special').style.opacity=specialCooldown>0?'.55':'1';$('attack').classList.toggle('combo',weapon==='sword'&&comboTimer>0&&comboStep>0);$('attack').textContent=weapon==='sword'&&comboTimer>0&&comboStep>0?'KOMBO '+(comboStep+1>3?1:comboStep+1):'SALDIR';$('dodge').style.opacity=dodgeCooldown>0?'.5':'1';$('score').textContent=score;$('kills').textContent=kills;
 if(hp<=0){active=false;document.body.classList.remove('playing');$('hud').style.display='none';$('result').style.display='flex';$('resultText').textContent='Puan: '+score+' · Alt edilen düşman: '+kills;}}
 function renderInventory(){let w=$('weaponItems'),a=$('armorItems');w.innerHTML='';a.innerHTML='';for(let id of Object.keys(weaponCatalog)){let item=weaponCatalog[id],b=document.createElement('button');b.className='invItem'+(equipment.weapon===id?' equipped':'');b.innerHTML='<span>⚔ '+item.name+'<small>'+item.style+' · Hasar '+item.damage+' · Menzil '+item.range+'</small></span><strong>'+(equipment.weapon===id?'KUŞANILDI':'KUŞAN')+'</strong>';b.onclick=()=>{equipment.weapon=id;weapon=id;$('weaponText').textContent=item.name+' · '+item.style;renderInventory();};w.appendChild(b);}for(let item of armorCatalog){let b=document.createElement('button');b.className='invItem'+(equipment.armor.id===item.id?' equipped':'');b.innerHTML='<span>🛡 '+item.name+'<small>'+item.description+'</small></span><strong>'+(equipment.armor.id===item.id?'KUŞANILDI':'KUŞAN')+'</strong>';b.onclick=()=>{equipment.armor=item;let stats=getCharacterStats();hp=Math.min(hp,stats.maxHp);renderInventory();};a.appendChild(b);}let s=getCharacterStats();$('statSummary').textContent='Güncel değerler · Can: '+s.maxHp+' · Hasar: '+s.damage+' · Savunma: '+s.defense+' · Hareket: '+s.moveSpeed.toFixed(1);}
-function reset(){document.body.classList.add('playing');enemies.forEach(e=>e.root.dispose());shots.forEach(s=>s.mesh.dispose());effects.forEach(fx=>fx.mesh.dispose());effects.length=0;enemies=[];shots=[];score=0;kills=0;hp=getCharacterStats().maxHp;stamina=100;dodgeCooldown=0;dodgeTime=0;specialCooldown=0;comboStep=0;comboTimer=0;$('attack').textContent='SALDIR';spawn=0;player.position.set(0,0,0);player.rotation.set(0,0,0);active=true;document.body.classList.add('playing');$('menu').style.display='none';$('result').style.display='none';$('hud').style.display='block';}
+function reset(){document.body.classList.add('playing');enemies.forEach(e=>e.root.dispose());shots.forEach(s=>s.mesh.dispose());hostileShots.forEach(s=>s.mesh.dispose());hostileShots=[];effects.forEach(fx=>fx.mesh.dispose());effects.length=0;enemies=[];shots=[];hostileShots=[];score=0;kills=0;hp=getCharacterStats().maxHp;stamina=100;dodgeCooldown=0;dodgeTime=0;specialCooldown=0;comboStep=0;comboTimer=0;$('attack').textContent='SALDIR';spawn=0;player.position.set(0,0,0);player.rotation.set(0,0,0);active=true;document.body.classList.add('playing');$('menu').style.display='none';$('result').style.display='none';$('hud').style.display='block';}
 document.querySelectorAll('.weapon').forEach(b=>b.onclick=()=>{document.querySelectorAll('.weapon').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');weapon=b.dataset.weapon;equipment.weapon=weapon;});
 $('start').onclick=async()=>{try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){}try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}makeScene();let stats=getCharacterStats();$('weaponText').textContent=stats.weaponName+' · '+stats.style;reset();};
 $('again').onclick=reset;$('inventoryToggle').onclick=()=>{renderInventory();$('inventory').style.display='flex';};$('inventoryClose').onclick=()=>{$('inventory').style.display='none';};
