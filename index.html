@@ -105,8 +105,8 @@ function spawnEnemy(){
  for(const x of [-.14,.14]){const e=BABYLON.MeshBuilder.CreateSphere('enemyEye',{diameter:.09},scene);e.parent=root;e.position.set(x,type==='golem'?1.72:1.4,.34);e.material=eye;}
  if(type==='golem'){for(const x of [-.78,.78]){const arm=BABYLON.MeshBuilder.CreateBox('golemArm',{width:.38,height:1.05,depth:.4},scene);arm.parent=root;arm.position.set(x,.75,0);arm.material=skin;}}
  if(type==='archer'){const bow=BABYLON.MeshBuilder.CreateTorus('boneBow',{diameter:.7,thickness:.045},scene);bow.parent=root;bow.position.set(.42,.95,.18);bow.scaling.x=.65;bow.material=mat('bowMat'+Math.random(),'#8c765c');}
- const barBack=BABYLON.MeshBuilder.CreateBox('enemyHpBack',{width:1.05,height:.1,depth:.06},scene);barBack.parent=root;barBack.position.y=2.18;barBack.material=mat('hpBack'+Math.random(),'#351f25');
- const barFill=BABYLON.MeshBuilder.CreateBox('enemyHpFill',{width:1,height:.075,depth:.075},scene);barFill.parent=root;barFill.position.set(0,2.18,-.01);barFill.material=mat('hpFill'+Math.random(),'#c75b63');barFill.metadata={fullWidth:1};
+ const barBack=BABYLON.MeshBuilder.CreateBox('enemyHpBack',{width:1.05,height:.1,depth:.06},scene);barBack.parent=root;barBack.position.y=2.18;barBack.material=mat('hpBack'+Math.random(),'#351f25');barBack.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
+ const barFill=BABYLON.MeshBuilder.CreateBox('enemyHpFill',{width:1,height:.075,depth:.075},scene);barFill.parent=root;barFill.position.set(0,2.18,-.01);barFill.material=mat('hpFill'+Math.random(),'#c75b63');barFill.metadata={fullWidth:1};barFill.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
  enemies.push({type,name:cfg.name,root,hp:cfg.hp,maxHp:cfg.hp,speed:cfg.speed,attackRange:cfg.range,damage:cfg.damage,attackRate:cfg.rate,attackCooldown:.7,hit:0,skin,barFill});
 }
 const effects=[];
