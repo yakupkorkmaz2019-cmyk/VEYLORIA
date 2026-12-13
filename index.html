@@ -2,86 +2,75 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#10131b"><title>VEYLORIA — İlk Prototip</title>
+<meta name="theme-color" content="#10131b"><title>VEYLORIA — 3D Prototip 0.2</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10131b;color:#f2eee5;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
-canvas{display:block;width:100%;height:100%;background:#171d25}
-#hud{position:fixed;inset:0;pointer-events:none;padding:14px;display:none}
-.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.panel{background:#10131bd9;border:1px solid #68708066;border-radius:12px;padding:9px 12px;backdrop-filter:blur(5px);font-size:13px}
-#health{height:8px;width:145px;background:#4a3036;border-radius:9px;margin-top:6px;overflow:hidden}#hpFill{height:100%;width:100%;background:#c75b63}
-#hint{position:absolute;top:76px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#c8c2b7;font-size:12px;text-shadow:0 2px 4px #000}
-#controls{position:absolute;bottom:20px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:end}
-#stick{width:116px;height:116px;border:2px solid #b5b8bd66;border-radius:50%;background:#151b25aa;position:relative;pointer-events:auto}
-#knob{position:absolute;width:46px;height:46px;left:33px;top:33px;border-radius:50%;background:#c6b38a99;border:1px solid #e9d8b1}
-#attack{pointer-events:auto;border:1px solid #e8c98a;background:#8d6535dd;color:white;border-radius:50%;width:82px;height:82px;font-weight:800;font-size:15px}
-#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 35%,#303342,#10131b 70%)}
-.card{width:min(520px,100%);background:#171b27ed;border:1px solid #8c806555;border-radius:20px;padding:24px;box-shadow:0 20px 70px #0009}
-.eyebrow{letter-spacing:4px;color:#d4b77f;font-size:11px;font-weight:700}.title{font-family:Georgia,serif;font-size:clamp(38px,10vw,58px);margin:5px 0;color:#f0e4c9}.sub{color:#b9b8bf;line-height:1.5;font-size:14px}
-.weapons{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:20px 0}
-.weapon{background:#222838;border:1px solid #555d6c;border-radius:13px;padding:13px 8px;color:#eee;text-align:center;cursor:pointer}
-.weapon.selected{border-color:#e1bd79;background:#3a3028;box-shadow:inset 0 0 0 1px #e1bd79}
-.weapon .symbol{font-size:28px;display:block;margin-bottom:7px}.weapon b{display:block;font-size:13px}.weapon small{display:block;color:#bcb9b4;font-size:10px;margin-top:5px;line-height:1.35}
-#start{width:100%;border:0;border-radius:12px;padding:14px;background:#c49a5b;color:#17130e;font-weight:900;font-size:15px}
-#result{display:none;position:fixed;inset:0;background:#080b10c9;align-items:center;justify-content:center;padding:20px}
-#result .card{text-align:center}
-@media(min-width:800px){#controls{max-width:850px;margin:auto;left:0;right:0}#hint{top:90px}}
-</style></head>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10131b;color:#f2eee5;font-family:system-ui,sans-serif;touch-action:none}#renderCanvas{width:100%;height:100%;display:block;touch-action:none}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 35%,#303342,#10131b 70%);z-index:5}
+.card{width:min(520px,100%);background:#171b27ed;border:1px solid #8c806555;border-radius:20px;padding:24px;box-shadow:0 20px 70px #0009}.eyebrow{letter-spacing:4px;color:#d4b77f;font-size:11px;font-weight:700}.title{font-family:Georgia,serif;font-size:clamp(38px,10vw,58px);margin:5px 0;color:#f0e4c9}.sub{color:#b9b8bf;line-height:1.5;font-size:14px}.weapons{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:20px 0}.weapon{background:#222838;border:1px solid #555d6c;border-radius:13px;padding:13px 8px;color:#eee;text-align:center}.weapon.selected{border-color:#e1bd79;background:#3a3028}.symbol{font-size:28px;display:block;margin-bottom:7px}.weapon b{display:block;font-size:13px}.weapon small{display:block;color:#bcb9b4;font-size:10px;margin-top:5px;line-height:1.35}#start,#again{width:100%;border:0;border-radius:12px;padding:14px;background:#c49a5b;color:#17130e;font-weight:900;font-size:15px}
+#hud{position:fixed;inset:0;pointer-events:none;padding:12px;display:none;z-index:2}.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.panel{background:#10131bd9;border:1px solid #68708066;border-radius:12px;padding:8px 10px;backdrop-filter:blur(5px);font-size:12px}#health{height:7px;width:125px;background:#4a3036;border-radius:9px;margin-top:5px;overflow:hidden}#hpFill{height:100%;width:100%;background:#c75b63}#hint{position:absolute;top:75px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#e1d7c4;font-size:12px;text-shadow:0 2px 4px #000}
+#controls{position:absolute;bottom:18px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:end}#stick{width:112px;height:112px;border:2px solid #b5b8bd77;border-radius:50%;background:#151b25aa;position:relative;pointer-events:auto}#knob{position:absolute;width:44px;height:44px;left:32px;top:32px;border-radius:50%;background:#c6b38a99;border:1px solid #e9d8b1}#attack{pointer-events:auto;border:1px solid #e8c98a;background:#8d6535e8;color:white;border-radius:50%;width:82px;height:82px;font-weight:800;font-size:14px}
+#result{display:none;position:fixed;inset:0;background:#080b10d9;align-items:center;justify-content:center;padding:20px;z-index:6}#result .card{text-align:center}
+</style>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+</head>
 <body>
-<canvas id="game"></canvas>
-<div id="menu"><div class="card">
-<div class="eyebrow">BİR DÜNYA, FARKLI YOLLAR</div><div class="title">VEYLORIA</div>
-<p class="sub">Her yol seçtiğin silahla başlar. Kalıcı sınıflar yok: savaş tarzını ekipmanın belirler.</p>
-<p style="font-size:13px;color:#e4d4b5;margin-bottom:8px">İlk seferinde hangi silahla başlayacaksın?</p>
-<div class="weapons">
-<button class="weapon selected" data-weapon="sword"><span class="symbol">⚔</span><b>Kılıç</b><small>Dengeli yakın dövüş<br>Geniş vuruş</small></button>
-<button class="weapon" data-weapon="bow"><span class="symbol">➶</span><b>Yay</b><small>Uzaktan saldırı<br>Hızlı hareket</small></button>
-<button class="weapon" data-weapon="staff"><span class="symbol">✧</span><b>Asa</b><small>Büyü atışı<br>Alan hasarı</small></button>
-</div>
-<button id="start">YOLCULUĞA BAŞLA</button>
-<p class="sub" style="font-size:11px;margin:13px 0 0">Prototip 0.1 · Mobil tarayıcı · Tek oyunculu</p>
-</div></div>
-<div id="hud"><div class="top"><div class="panel"><b>VEYLORIA</b><div id="health"><div id="hpFill"></div></div><small id="hpText">Can: 100 / 100</small></div><div class="panel" id="weaponText">Kılıç · Yakın dövüş</div><div class="panel">Puan: <b id="score">0</b><br>Düşman: <b id="kills">0</b></div></div><div id="hint">Hareket et ve düşmanları alt et</div><div id="controls"><div id="stick"><div id="knob"></div></div><button id="attack">SALDIR</button></div></div>
-<div id="result"><div class="card"><div class="eyebrow">İLK DENEME TAMAMLANDI</div><h2 style="font:38px Georgia;color:#e8d6b4">Yolculuk sürüyor</h2><p id="resultText" class="sub"></p><button id="again" style="width:100%;padding:14px;background:#c49a5b;border:0;border-radius:12px;font-weight:900">TEKRAR DENE</button></div></div>
+<canvas id="renderCanvas"></canvas>
+<div id="menu"><div class="card"><div class="eyebrow">BİR DÜNYA, FARKLI YOLLAR</div><div class="title">VEYLORIA</div><p class="sub">İlk 3D savaş alanı. Sınıfın yok; savaş tarzını seçtiğin silah belirler.</p><p style="font-size:13px;color:#e4d4b5">İlk silahını seç:</p>
+<div class="weapons"><button class="weapon selected" data-weapon="sword"><span class="symbol">⚔</span><b>Kılıç</b><small>Yakın dövüş</small></button><button class="weapon" data-weapon="bow"><span class="symbol">➶</span><b>Yay</b><small>Uzak saldırı</small></button><button class="weapon" data-weapon="staff"><span class="symbol">✧</span><b>Asa</b><small>Büyü saldırısı</small></button></div>
+<button id="start">3D YOLCULUĞA BAŞLA</button><p class="sub" style="font-size:11px;margin-bottom:0">Prototip 0.2 · 3D önizleme · İnternet bağlantısı gerekir</p></div></div>
+<div id="hud"><div class="top"><div class="panel"><b>VEYLORIA</b><div id="health"><div id="hpFill"></div></div><small id="hpText">Can: 100 / 100</small></div><div class="panel" id="weaponText">Kılıç</div><div class="panel">Puan: <b id="score">0</b><br>Düşman: <b id="kills">0</b></div></div><div id="hint">Joystick ile hareket et · Saldır'a dokun</div><div id="controls"><div id="stick"><div id="knob"></div></div><button id="attack">SALDIR</button></div></div>
+<div id="result"><div class="card"><div class="eyebrow">SAVAŞ BİTTİ</div><h2 style="font:36px Georgia;color:#e8d6b4">Yolculuk sürüyor</h2><p id="resultText" class="sub"></p><button id="again">TEKRAR DENE</button></div></div>
 <script>
 (()=>{
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-let W=0,H=0,dpr=1,player,enemies=[],shots=[],particles=[],weapon='sword',score=0,kills=0,active=false,last=0,spawn=0,attackCd=0,keys={},joy={x:0,y:0},joyOn=false;
+const canvas=document.getElementById('renderCanvas'),engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true});
+let scene,camera,player,weapon='sword',enemies=[],shots=[],score=0,kills=0,hp=100,active=false,spawn=0,cooldown=0,joy={x:0,y:0},joyOn=false,keys={};
 const $=id=>document.getElementById(id);
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(player){player.x=Math.min(W-30,Math.max(30,player.x));player.y=Math.min(H-30,Math.max(30,player.y));}}
-addEventListener('resize',resize);resize();
+const mat=(name,color,emissive=null)=>{let m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);if(emissive)m.emissiveColor=BABYLON.Color3.FromHexString(emissive);return m;};
+function makeScene(){
+scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.035,.05,.075,1);
+camera=new BABYLON.ArcRotateCamera('camera',-Math.PI/2,1.08,13,new BABYLON.Vector3(0,0,0),scene);camera.lowerRadiusLimit=10;camera.upperRadiusLimit=16;camera.lowerBetaLimit=.75;camera.upperBetaLimit=1.25;camera.inputs.clear();
+let light=new BABYLON.HemisphericLight('sky',new BABYLON.Vector3(0,1,0),scene);light.intensity=.9;
+let sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.4),scene);sun.position=new BABYLON.Vector3(5,10,-5);sun.intensity=.7;
+let ground=BABYLON.MeshBuilder.CreateGround('ground',{width:32,height:32},scene);ground.material=mat('groundMat','#303b3b');ground.receiveShadows=true;
+let grid=BABYLON.MeshBuilder.CreateGround('grid',{width:32,height:32,subdivisions:16},scene);let gm=new BABYLON.StandardMaterial('gridMat',scene);gm.wireframe=true;gm.diffuseColor=new BABYLON.Color3(.25,.32,.3);gm.alpha=.13;grid.position.y=.012;grid.material=gm;
+let borderMat=mat('stone','#59605b');for(let i=-8;i<=8;i+=2){for(let z of [-15.8,15.8]){let b=BABYLON.MeshBuilder.CreateBox('ruin',{width:1.3,height:.7+Math.random()*.8,depth:1},scene);b.position.set(i,.35,z);b.material=borderMat;}for(let x of [-15.8,15.8]){let b=BABYLON.MeshBuilder.CreateBox('ruin',{width:1,height:.7+Math.random()*.8,depth:1.3},scene);b.position.set(x,.35,i);b.material=borderMat;}}
+let pmat=mat('hero','#d6bd91'),armor=mat('armor','#596c79'),gold=mat('gold','#c79b5d'),blade=mat('blade','#d8e0e5'),dark=mat('dark','#282d39');
+player=new BABYLON.TransformNode('heroRoot',scene);
+let body=BABYLON.MeshBuilder.CreateCapsule('heroBody',{height:1.55,radius:.38},scene);body.parent=player;body.position.y=.85;body.material=armor;
+let head=BABYLON.MeshBuilder.CreateSphere('heroHead',{diameter:.58,segments:12},scene);head.parent=player;head.position.y=1.82;head.material=pmat;
+let cloak=BABYLON.MeshBuilder.CreateBox('cloak',{width:.78,height:.9,depth:.18},scene);cloak.parent=player;cloak.position.set(0,.92,-.28);cloak.material=dark;
+let hand=BABYLON.MeshBuilder.CreateBox('weaponHandle',{width:.12,height:.55,depth:.12},scene);hand.parent=player;hand.position.set(.48,1.05,.08);hand.material=gold;
+let weap=BABYLON.MeshBuilder.CreateBox('weaponVisual',{width:.1,height:weapon==='sword'?1.05:.75,depth:.08},scene);weap.parent=player;weap.position.set(.48,1.72,.08);weap.material=blade;weap.name='weaponVisual';
+camera.lockedTarget=player;
+scene.onBeforeRenderObservable.add(()=>{if(player&&camera)camera.target.copyFrom(player.position);});
+}
+function spawnEnemy(){let a=Math.random()*Math.PI*2,r=12+Math.random()*3,root=new BABYLON.TransformNode('enemy',scene);root.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
+let skin=mat('enemySkin'+Math.random(),'#96565a'),eye=mat('enemyEye'+Math.random(),'#f0b66f','#8e4d2c');
+let torso=BABYLON.MeshBuilder.CreateSphere('enemyBody',{diameter:1.05,segments:8},scene);torso.parent=root;torso.position.y=.65;torso.scaling.y=1.15;torso.material=skin;
+let head=BABYLON.MeshBuilder.CreateSphere('enemyHead',{diameter:.55,segments:8},scene);head.parent=root;head.position.y=1.35;head.material=skin;
+for(let x of [-.13,.13]){let e=BABYLON.MeshBuilder.CreateSphere('eye',{diameter:.09},scene);e.parent=root;e.position.set(x,1.4,.24);e.material=eye;}
+enemies.push({root,hp:weapon==='staff'?3:2,speed:1.35+Math.random()*.55,hit:0});}
+function burst(pos,color){for(let i=0;i<7;i++){let s=BABYLON.MeshBuilder.CreateSphere('spark',{diameter:.12},scene);s.position=pos.add(new BABYLON.Vector3((Math.random()-.5)*.8,Math.random()*.8,(Math.random()-.5)*.8));s.material=mat('sparkMat'+Math.random(),color,color);let v=new BABYLON.Vector3((Math.random()-.5)*3,Math.random()*3,(Math.random()-.5)*3);let life=0;scene.onBeforeRenderObservable.add(function fx(){let dt=engine.getDeltaTime()/1000;life+=dt;s.position.addInPlace(v.scale(dt));s.scaling.scaleInPlace(.96);if(life>.35){s.dispose();scene.onBeforeRenderObservable.removeCallback(fx);}});}}
+function attack(){if(!active||cooldown>0)return;cooldown=weapon==='bow'?.42:weapon==='staff'?.62:.55;
+if(weapon==='sword'){let target=null,best=3.2;for(let e of enemies){let d=BABYLON.Vector3.Distance(player.position,e.root.position);if(d<best){best=d;target=e;}}if(target){target.hp-=2;burst(target.root.position.clone().add(new BABYLON.Vector3(0,1,0)),'#e5c17d');}}
+else{let target=null,best=30;for(let e of enemies){let d=BABYLON.Vector3.Distance(player.position,e.root.position);if(d<best){best=d;target=e;}}if(target){let orb=BABYLON.MeshBuilder.CreateSphere('projectile',{diameter:weapon==='staff'?.42:.2},scene);orb.position=player.position.add(new BABYLON.Vector3(0,1.25,0));orb.material=mat('orb'+Math.random(),weapon==='staff'?'#a78cf2':'#e7d6ac',weapon==='staff'?'#7650c8':'#ad8c51');shots.push({mesh:orb,target,damage:weapon==='staff'?2:1,speed:weapon==='staff'?13:18});}}}
+function moveVector(){let x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+joy.x,z=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0)+joy.y,l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}return{x,z};}
+function update(){if(!active)return;let dt=Math.min(engine.getDeltaTime()/1000,.04),m=moveVector();cooldown=Math.max(0,cooldown-dt);player.position.x=Math.max(-14,Math.min(14,player.position.x+m.x*5*dt));player.position.z=Math.max(-14,Math.min(14,player.position.z+m.z*5*dt));if(Math.hypot(m.x,m.z)>.08)player.rotation.y=Math.atan2(m.x,m.z);
+spawn-=dt;if(spawn<=0&&enemies.length<9){spawnEnemy();spawn=Math.max(.7,1.8-kills*.025);}
+for(let e of enemies){let dir=player.position.subtract(e.root.position);dir.y=0;let d=dir.length();if(d>1.05){dir.normalize();e.root.position.addInPlace(dir.scale(e.speed*dt));e.root.rotation.y=Math.atan2(dir.x,dir.z);}else{hp-=8*dt;}}
+for(let s of shots){if(!s.target.root.isDisposed()){let dest=s.target.root.position.add(new BABYLON.Vector3(0,1,0)),dir=dest.subtract(s.mesh.position),d=dir.length();if(d<.65){s.target.hp-=s.damage;burst(dest,'#b59af4');s.mesh.dispose();s.done=true;}else{s.mesh.position.addInPlace(dir.normalize().scale(s.speed*dt));}}else{s.mesh.dispose();s.done=true;}}
+shots=shots.filter(s=>!s.done);
+enemies=enemies.filter(e=>{if(e.hp<=0){score+=10;kills++;burst(e.root.position.add(new BABYLON.Vector3(0,1,0)),'#b7a18a');e.root.dispose();return false;}return true;});
+$('hpFill').style.width=Math.max(0,hp)+'%';$('hpText').textContent='Can: '+Math.ceil(Math.max(0,hp))+' / 100';$('score').textContent=score;$('kills').textContent=kills;
+if(hp<=0){active=false;$('hud').style.display='none';$('result').style.display='flex';$('resultText').textContent='Puan: '+score+' · Alt edilen düşman: '+kills;}}
+function reset(){enemies.forEach(e=>e.root.dispose());shots.forEach(s=>s.mesh.dispose());enemies=[];shots=[];score=0;kills=0;hp=100;spawn=0;player.position.set(0,0,0);player.rotation.set(0,0,0);active=true;$('menu').style.display='none';$('result').style.display='none';$('hud').style.display='block';}
 document.querySelectorAll('.weapon').forEach(b=>b.onclick=()=>{document.querySelectorAll('.weapon').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');weapon=b.dataset.weapon;});
-function begin(){score=0;kills=0;enemies=[];shots=[];particles=[];player={x:W/2,y:H/2,r:13,hp:100,speed:weapon==='bow'?220:190,faceX:1,faceY:0,inv:0};active=true;$('menu').style.display='none';$('result').style.display='none';$('hud').style.display='block';$('weaponText').textContent=weapon==='sword'?'Kılıç · Yakın dövüş':weapon==='bow'?'Yay · Menzilli':'Asa · Büyü';last=performance.now();requestAnimationFrame(loop);}
-$('start').onclick=begin;$('again').onclick=begin;
-function enemy(){let side=Math.floor(Math.random()*4),x=side===0?-20:side===1?W+20:Math.random()*W,y=side===2?-20:side===3?H+20:Math.random()*H;enemies.push({x,y,r:12+Math.random()*4,hp:weapon==='staff'?2:2,speed:45+Math.random()*25,hit:0});}
-function burst(x,y,color,n=8){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=35+Math.random()*110;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.45,color});}}
-function attack(){if(!active||attackCd>0)return;attackCd=weapon==='bow'?.34:weapon==='staff'?.55:.48;
-if(weapon==='bow'||weapon==='staff'){let tx=player.x+player.faceX*420,ty=player.y+player.faceY*420;shots.push({x:player.x+player.faceX*16,y:player.y+player.faceY*16,vx:player.faceX*(weapon==='bow'?510:340),vy:player.faceY*(weapon==='bow'?510:340),life:1.2,damage:weapon==='staff'?2:1,r:weapon==='staff'?9:4,magic:weapon==='staff'});}
-else{let hit=false;for(let e of enemies){let dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy),dot=(dx*player.faceX+dy*player.faceY)/(d||1);if(d<72&&dot>-.15){e.hp-=2;e.hit=.15;burst(e.x,e.y,'#e6c17d',5);hit=true;}}if(!hit)burst(player.x+player.faceX*38,player.y+player.faceY*38,'#d7c39a',4);}
-}
+$('start').onclick=()=>{makeScene();$('weaponText').textContent=weapon==='sword'?'Kılıç · Yakın dövüş':weapon==='bow'?'Yay · Menzilli':'Asa · Büyü';reset();};
+$('again').onclick=reset;
 $('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack();});
-function movement(){let x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+joy.x,y=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0)+joy.y,l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}return{x,y};}
 addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();attack();}});addEventListener('keyup',e=>keys[e.key]=false);
-const stick=$('stick'),knob=$('knob');function setJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),max=43;if(l>max){dx=dx/l*max;dy=dy/l*max;}joy={x:dx/max,y:dy/max};knob.style.transform='translate('+dx+'px,'+dy+'px)';}
+const stick=$('stick'),knob=$('knob');function setJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),max=42;if(l>max){dx=dx/l*max;dy=dy/l*max;}joy={x:dx/max,y:dy/max};knob.style.transform='translate('+dx+'px,'+dy+'px)';}
 stick.addEventListener('pointerdown',e=>{joyOn=true;stick.setPointerCapture(e.pointerId);setJoy(e);});stick.addEventListener('pointermove',e=>{if(joyOn)setJoy(e);});function endJoy(){joyOn=false;joy={x:0,y:0};knob.style.transform='translate(0,0)';}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
-function update(dt){attackCd=Math.max(0,attackCd-dt);player.inv=Math.max(0,player.inv-dt);let m=movement();player.x=Math.max(18,Math.min(W-18,player.x+m.x*player.speed*dt));player.y=Math.max(18,Math.min(H-18,player.y+m.y*player.speed*dt));if(Math.hypot(m.x,m.y)>.1){player.faceX=m.x/Math.hypot(m.x,m.y);player.faceY=m.y/Math.hypot(m.x,m.y);}
-spawn-=dt;if(spawn<=0&&enemies.length<9){enemy();spawn=Math.max(.55,1.65-kills*.025);}
-for(let e of enemies){let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt;if(e.hit>0)e.hit-=dt;if(d<player.r+e.r+2&&player.inv<=0){player.hp-=10;player.inv=.65;burst(player.x,player.y,'#d85e64',8);}}
-for(let s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;for(let e of enemies){if(e.hp>0&&Math.hypot(e.x-s.x,e.y-s.y)<e.r+s.r){e.hp-=s.damage;s.life=0;burst(e.x,e.y,s.magic?'#a68aff':'#e5d8ba',6);if(s.magic){for(let other of enemies)if(other!==e&&Math.hypot(other.x-e.x,other.y-e.y)<48)other.hp-=1;}}}}
-shots=shots.filter(s=>s.life>0&&s.x>-40&&s.x<W+40&&s.y>-40&&s.y<H+40);
-let before=enemies.length;enemies=enemies.filter(e=>{if(e.hp<=0){score+=10;kills++;burst(e.x,e.y,'#a4a18c',10);return false;}return true;});
-for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;}particles=particles.filter(p=>p.t>0);
-$('hpFill').style.width=Math.max(0,player.hp)+'%';$('hpText').textContent='Can: '+Math.max(0,player.hp)+' / 100';$('score').textContent=score;$('kills').textContent=kills;
-if(player.hp<=0){active=false;$('hud').style.display='none';$('result').style.display='flex';$('resultText').textContent='Puan: '+score+' · Alt edilen düşman: '+kills+'. Başlangıç silahını değiştirerek farklı bir savaş tarzı deneyebilirsin.';}
-}
-function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#171d25';ctx.fillRect(0,0,W,H);
-ctx.strokeStyle='#ffffff0a';ctx.lineWidth=1;for(let x=0;x<W;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}for(let y=0;y<H;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
-for(let i=0;i<16;i++){let x=(i*173+43)%W,y=(i*239+71)%H;ctx.fillStyle='#89917b12';ctx.beginPath();ctx.arc(x,y,2+(i%3),0,Math.PI*2);ctx.fill();}
-for(let s of shots){ctx.fillStyle=s.magic?'#b39aff':'#e9d9ae';ctx.shadowBlur=s.magic?16:8;ctx.shadowColor=ctx.fillStyle;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
-for(let e of enemies){ctx.fillStyle=e.hit>0?'#f1d5a5':'#9b5558';ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#261d25';ctx.beginPath();ctx.arc(e.x-4,e.y-2,2,0,Math.PI*2);ctx.arc(e.x+4,e.y-2,2,0,Math.PI*2);ctx.fill();}
-if(player){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(Math.atan2(player.faceY,player.faceX));ctx.globalAlpha=player.inv>0?.55:1;ctx.fillStyle='#d4bd91';ctx.beginPath();ctx.arc(0,0,player.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f2e6cc';ctx.fillRect(4,-3,13,6);if(weapon==='sword'){ctx.fillStyle='#d8dce2';ctx.fillRect(11,-2,20,4);}else if(weapon==='bow'){ctx.strokeStyle='#c99a5d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(7,0,12,-1.2,1.2);ctx.stroke();}else{ctx.strokeStyle='#a88cf0';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(28,0);ctx.stroke();}ctx.restore();}
-for(let p of particles){ctx.globalAlpha=Math.max(0,p.t*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
-}
-function loop(t){if(!active)return;let dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();if(active)requestAnimationFrame(loop);}
-draw();
+engine.runRenderLoop(()=>{if(scene){scene.render();update();}});addEventListener('resize',()=>engine.resize());
 })();
 </script></body></html>
