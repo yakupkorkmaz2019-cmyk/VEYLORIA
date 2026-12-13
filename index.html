@@ -28,7 +28,7 @@ const $=id=>document.getElementById(id);
 const mat=(name,color,emissive=null)=>{let m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);if(emissive)m.emissiveColor=BABYLON.Color3.FromHexString(emissive);return m;};
 function makeScene(){
 scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.035,.05,.075,1);
-camera=new BABYLON.ArcRotateCamera('camera',Math.PI/2,1.08,13,new BABYLON.Vector3(0,0,0),scene);camera.lowerRadiusLimit=10;camera.upperRadiusLimit=16;camera.lowerBetaLimit=.75;camera.upperBetaLimit=1.25;camera.inputs.clear();
+camera=new BABYLON.ArcRotateCamera('camera',0,1.08,13,new BABYLON.Vector3(0,0,0),scene);camera.lowerRadiusLimit=10;camera.upperRadiusLimit=16;camera.lowerBetaLimit=.75;camera.upperBetaLimit=1.25;camera.inputs.clear();
 let light=new BABYLON.HemisphericLight('sky',new BABYLON.Vector3(0,1,0),scene);light.intensity=.9;
 let sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.4),scene);sun.position=new BABYLON.Vector3(5,10,-5);sun.intensity=.7;
 let ground=BABYLON.MeshBuilder.CreateGround('ground',{width:32,height:32},scene);ground.material=mat('groundMat','#303b3b');ground.receiveShadows=true;
@@ -54,7 +54,7 @@ function burst(pos,color){for(let i=0;i<7;i++){let s=BABYLON.MeshBuilder.CreateS
 function attack(){if(!active||cooldown>0)return;cooldown=weapon==='bow'?.42:weapon==='staff'?.62:.55;
 if(weapon==='sword'){let target=null,best=3.2;for(let e of enemies){let d=BABYLON.Vector3.Distance(player.position,e.root.position);if(d<best){best=d;target=e;}}if(target){target.hp-=2;burst(target.root.position.clone().add(new BABYLON.Vector3(0,1,0)),'#e5c17d');}}
 else{let target=null,best=30;for(let e of enemies){let d=BABYLON.Vector3.Distance(player.position,e.root.position);if(d<best){best=d;target=e;}}if(target){let orb=BABYLON.MeshBuilder.CreateSphere('projectile',{diameter:weapon==='staff'?.42:.2},scene);orb.position=player.position.add(new BABYLON.Vector3(0,1.25,0));orb.material=mat('orb'+Math.random(),weapon==='staff'?'#a78cf2':'#e7d6ac',weapon==='staff'?'#7650c8':'#ad8c51');shots.push({mesh:orb,target,damage:weapon==='staff'?2:1,speed:weapon==='staff'?13:18});}}}
-function moveVector(){let x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+joy.x,z=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)-joy.y,l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}return{x,z};}
+function moveVector(){let x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+joy.x,z=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0)+joy.y,l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}return{x,z};}
 function update(){if(!active)return;let dt=Math.min(engine.getDeltaTime()/1000,.04),m=moveVector();cooldown=Math.max(0,cooldown-dt);player.position.x=Math.max(-14,Math.min(14,player.position.x+m.x*5*dt));player.position.z=Math.max(-14,Math.min(14,player.position.z+m.z*5*dt));if(Math.hypot(m.x,m.z)>.08)player.rotation.y=Math.atan2(m.x,m.z);
 spawn-=dt;if(spawn<=0&&enemies.length<9){spawnEnemy();spawn=Math.max(.7,1.8-kills*.025);}
 for(let e of enemies){let dir=player.position.subtract(e.root.position);dir.y=0;let d=dir.length();if(d>1.05){dir.normalize();e.root.position.addInPlace(dir.scale(e.speed*dt));e.root.rotation.y=Math.atan2(dir.x,dir.z);}else{hp-=8*dt;}}
@@ -69,7 +69,7 @@ $('start').onclick=async()=>{try{if(document.documentElement.requestFullscreen)a
 $('again').onclick=reset;
 $('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack();});
 addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();attack();}});addEventListener('keyup',e=>keys[e.key]=false);
-const stick=$('stick'),knob=$('knob');function setJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),max=42;if(l>max){dx=dx/l*max;dy=dy/l*max;}joy={x:dx/max,y:dy/max};knob.style.transform='translate('+dx+'px,'+dy+'px)';}
+const stick=$('stick'),knob=$('knob');function setJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),max=42;if(l>max){dx=dx/l*max;dy=dy/l*max;}joy={x:dx/max,y:dy/max};knob.style.transform=innerHeight>innerWidth?'translate('+dy+'px,'+(-dx)+'px)':'translate('+dx+'px,'+dy+'px)';}
 stick.addEventListener('pointerdown',e=>{joyOn=true;stick.setPointerCapture(e.pointerId);setJoy(e);});stick.addEventListener('pointermove',e=>{if(joyOn)setJoy(e);});function endJoy(){joyOn=false;joy={x:0,y:0};knob.style.transform='translate(0,0)';}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
 engine.runRenderLoop(()=>{if(scene){scene.render();update();}});addEventListener('resize',()=>engine.resize());
 })();
