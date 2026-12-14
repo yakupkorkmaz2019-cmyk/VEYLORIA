@@ -144,15 +144,17 @@ function playEnemyAnimation(e,names,loop=true){
  group.start(loop);e.currentAnim=group.name;
 }
 function attachEnemyAsset(e){
- const container=enemyAssetContainers[e.type];if(!container||e.modelRoot)return;
+ const container=enemyAssetContainers[e.type];if(!container||e.modelPivot)return;
  try{
   const instance=container.instantiateModelsToScene(n=>'veyloria_'+e.type+'_'+Math.random().toString(36).slice(2)+'_'+n,false);
+  e.modelPivot=new BABYLON.TransformNode('veyloria_'+e.type+'_assetRoot',scene);
+  e.modelPivot.parent=e.root;
+  e.modelPivot.position.set(0,0,0);
+  e.modelPivot.scaling.setAll(e.type==='golem'?1.08:1);
   e.modelRoots=instance.rootNodes||[];
-  e.modelRoots.forEach(n=>{n.parent=e.root;n.position.set(0,0,0);});
-  e.modelRoot=e.modelRoots[0]||null;
-  if(e.modelRoot)e.modelRoot.scaling.setAll(e.type==='golem'?1.12:1);
+  e.modelRoots.forEach(n=>{n.parent=e.modelPivot;});
   e.animationGroups=instance.animationGroups||[];
-  e.procMeshes.forEach(m=>{if(m&&!m.isDisposed())m.isVisible=false;});
+  e.procMeshes.forEach(m=>{if(m&&!m.isDisposed())m.setEnabled(false);});
   playEnemyAnimation(e,['idle'],true);
  }catch(err){console.warn('VEYLORIA asset instance error:',e.type,err);}
 }
@@ -165,10 +167,11 @@ async function loadEnemyAssets(){
  };
  for(const [type,url] of Object.entries(assets)){
   try{
-   const container=await BABYLON.SceneLoader.LoadAssetContainerAsync('',url,scene);
+   const file=url.substring(url.lastIndexOf('/')+1),base=url.substring(0,url.lastIndexOf('/')+1);
+   const container=await BABYLON.SceneLoader.LoadAssetContainerAsync(base,file,scene);
    enemyAssetContainers[type]=container;
-   enemies.filter(e=>e.type===type).forEach(attachEnemyAsset);
-  }catch(err){console.warn('VEYLORIA asset yüklenemedi:',type,err);}
+   enemies.filter(e=>e.type===type&&!e.dying).forEach(attachEnemyAsset);
+  }catch(err){console.error('VEYLORIA asset yüklenemedi:',type,url,err);}
  }
  enemyAssetLoading=false;
 }
