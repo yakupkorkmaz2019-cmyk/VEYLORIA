@@ -265,7 +265,7 @@ for(let e of enemies){
  const attacking=e.attackAnim>0;
  const hasAttackClip=attacking?playEnemyAnimation(e,['attack','combat','slash','shoot','strike'],false):false;
  if(!attacking||!hasAttackClip)playEnemyAnimation(e,[enemyMoving?'walk':'idle',enemyMoving?'run':'idle',enemyMoving?'move':'idle'],true);
- const swing=Math.sin(e.phase)*(enemyMoving?.42:.035),attackPose=attacking?Math.sin(Math.min(1,(e.type==='golem'?.82:.48-e.attackAnim)/(e.type==='golem'?.82:.48))*Math.PI)*.9:0;
+ const attackDuration=e.type==='golem'?.82:.48;const swing=Math.sin(e.phase)*(enemyMoving?.42:.035),attackPose=attacking?Math.sin(Math.min(1,Math.max(0,(attackDuration-e.attackAnim)/attackDuration))*Math.PI)*.9:0;
  if(e.modelPivot){
   e.modelPivot.position.y=enemyMoving?Math.abs(Math.sin(e.phase*2))*(e.type==='golem'?.045:.035):0;
   e.modelPivot.rotation.z=enemyMoving?Math.sin(e.phase)*.025:0;
