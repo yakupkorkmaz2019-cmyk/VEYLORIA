@@ -188,8 +188,15 @@ async function loadEnemyAssets(){
 }
 function spawnEnemy(){
  const roll=Math.random(),type=roll<.48?'goblin':roll<.8?'archer':'golem';
- const cfg={goblin:{name:'Goblin',hp:25,speed:1.65,range:1.35,aggro:10,damage:7,rate:1.15,color:'#96565a'},archer:{name:'İskelet Okçu',hp:18,speed:1.25,range:7.5,aggro:13,damage:6,rate:1.9,color:'#b8b1a0'},golem:{name:'Taş Golemi',hp:69,speed:.92,range:1.65,aggro:16,damage:16,rate:2.15,color:'#777d80'}}[type];
- const meshStartIndex=scene.meshes.length;const a=Math.random()*Math.PI*2,r=18+Math.random()*4,root=new BABYLON.TransformNode(type,scene);root.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
+ const cfg={goblin:{name:'Goblin',hp:25,speed:1.65,range:1.35,aggro:10,damage:7,rate:1.15,color:'#96565a'},archer:{name:'İskelet Okçu',hp:18,speed:1.25,range:7.5,aggro:13,damage:6,rate:1.9,color:'#b8b1a0'},golem:{name:'Taş Golemi',hp:69,speed:.72,range:1.65,aggro:9,damage:16,rate:2.15,color:'#777d80'}}[type];
+ const meshStartIndex=scene.meshes.length;let sx=0,sz=0,foundSpawn=false;
+ for(let attempt=0;attempt<60;attempt++){const a=Math.random()*Math.PI*2,r=16+Math.random()*6,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  if(Math.hypot(x-player.position.x,z-player.position.z)<9)continue;
+  if(obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+(type==='golem'?.9:.58)))continue;
+  sx=x;sz=z;foundSpawn=true;break;
+ }
+ if(!foundSpawn){const a=Math.random()*Math.PI*2;sx=Math.cos(a)*13;sz=Math.sin(a)*13;}
+ const root=new BABYLON.TransformNode(type,scene);root.position.set(sx,0,sz);
  const skin=mat('enemySkin'+Math.random(),cfg.color),darkMat=mat('enemyDark'+Math.random(),type==='goblin'?'#49312e':type==='archer'?'#77756d':'#454d52'),detail=mat('enemyDetail'+Math.random(),type==='goblin'?'#d0a16d':type==='archer'?'#d9d2bc':'#a0a7a5'),eye=mat('enemyEye'+Math.random(),type==='goblin'?'#f4d06e':'#e5a65f','#a94f24');
  const part=(name,kind,opts,parent,pos,material,scale)=>{const m=kind==='sphere'?BABYLON.MeshBuilder.CreateSphere(name,opts,scene):kind==='cylinder'?BABYLON.MeshBuilder.CreateCylinder(name,opts,scene):kind==='torus'?BABYLON.MeshBuilder.CreateTorus(name,opts,scene):BABYLON.MeshBuilder.CreateBox(name,opts,scene);m.parent=parent;m.position.set(pos[0],pos[1],pos[2]);if(scale)m.scaling.set(scale[0],scale[1],scale[2]);m.material=material;return m;};
  const pivot=(name,pos)=>{const p=new BABYLON.TransformNode(name,scene);p.parent=root;p.position.set(pos[0],pos[1],pos[2]);return p;},limbs={};
@@ -255,15 +262,20 @@ function moveVector(){let sx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys
 function moveEntityWithCollision(entity,dx,dz,radius,bound=22.5){const nx=entity.position.x+dx,nz=entity.position.z+dz;let bx=false,bz=false;for(const o of obstacles){const rr=o.r+radius;if(Math.hypot(nx-o.x,entity.position.z-o.z)<rr)bx=true;if(Math.hypot(entity.position.x-o.x,nz-o.z)<rr)bz=true;}if(!bx)entity.position.x=nx;if(!bz)entity.position.z=nz;entity.position.x=Math.max(-bound,Math.min(bound,entity.position.x));entity.position.z=Math.max(-bound,Math.min(bound,entity.position.z));}
 function moveEnemyWithPathfinding(entity,target,speed,dt,e){
  const dx=target.x-entity.position.x,dz=target.z-entity.position.z,dist=Math.hypot(dx,dz);if(dist<.02)return;
- const base=Math.atan2(dz,dx),step=Math.min(speed*dt,Math.max(.12,dist)),angles=[0,35,-35,65,-65,95,-95,130,-130,165,-165],radius=e.collisionRadius||.48;
+ const base=Math.atan2(dz,dx),step=Math.min(speed*dt,dist),look=Math.max(1.15,Math.min(2.2,dist)),angles=[0,25,-25,45,-45,70,-70,100,-100,135,-135,170,-170],radius=e.collisionRadius||.48;
  let best=null,bestScore=Infinity;
  for(let deg of angles){const a=base+deg*Math.PI/180,ux=Math.cos(a),uz=Math.sin(a);let clear=true;
-  for(let t=.35;t<=1.15;t+=.4){const px=entity.position.x+ux*step*t,pz=entity.position.z+uz*step*t;
-   if(Math.abs(px)>22.5||Math.abs(pz)>22.5||obstacles.some(o=>Math.hypot(px-o.x,pz-o.z)<o.r+radius+.08)){clear=false;break;}}
+  for(let t=.25;t<=look;t+=.25){const px=entity.position.x+ux*t,pz=entity.position.z+uz*t;
+   if(Math.abs(px)>22.5||Math.abs(pz)>22.5||obstacles.some(o=>Math.hypot(px-o.x,pz-o.z)<o.r+radius+.12)){clear=false;break;}}
   if(!clear)continue;
-  const remaining=Math.hypot(target.x-(entity.position.x+ux*step),target.z-(entity.position.z+uz*step));
-  const score=remaining+Math.abs(deg)*.003;
+  const remaining=Math.hypot(target.x-(entity.position.x+ux*look),target.z-(entity.position.z+uz*look));
+  const score=remaining+Math.abs(deg)*.002;
   if(score<bestScore){bestScore=score;best={x:ux,z:uz};}
+ }
+ if(!best){
+  const side=e.navSide||1;
+  for(const sign of [side,-side]){const a=base+sign*Math.PI/2,ux=Math.cos(a),uz=Math.sin(a),px=entity.position.x+ux*.8,pz=entity.position.z+uz*.8;
+   if(Math.abs(px)<=22.5&&Math.abs(pz)<=22.5&&!obstacles.some(o=>Math.hypot(px-o.x,pz-o.z)<o.r+radius+.12)){best={x:ux,z:uz};e.navSide=-sign;break;}}
  }
  if(best)moveEntityWithCollision(entity,best.x*step,best.z*step,radius);
 }
