@@ -216,8 +216,8 @@ function spawnEnemy(){
   for(const p of [limbs.leftArm,limbs.rightArm]){part('golemArm','box',{width:.42,height:1.08,depth:.48},p,[0,-.48,0],skin);part('golemFist','box',{width:.58,height:.48,depth:.58},p,[0,-1.08,.08],darkMat);}
   for(const side of [-1,1]){const p=pivot('golemLeg',[side*.34,.52,0]);limbs[side<0?'leftLeg':'rightLeg']=p;part('golemLeg','box',{width:.48,height:.82,depth:.5},p,[0,-.38,0],darkMat);part('golemFoot','box',{width:.58,height:.28,depth:.68},p,[0,-.82,.12],skin);}
  }
- const barY=type==='golem'?2.38:2.18,barBack=part('enemyHpBack','box',{width:1.05,height:.1,depth:.06},root,[0,barY,0],mat('hpBack'+Math.random(),'#351f25'));barBack.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
- const barFill=part('enemyHpFill','box',{width:1,height:.075,depth:.075},root,[0,barY,-.01],mat('hpFill'+Math.random(),'#c75b63'));barFill.metadata={fullWidth:1};barFill.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
+ const barY=type==='golem'?2.38:2.18,barBack=part('enemyHpBack','box',{width:1.05,height:.1,depth:.06},root,[0,barY,0],mat('hpBack'+Math.random(),'#351f25'));barBack.setEnabled(false);
+ const barFill=part('enemyHpFill','box',{width:1,height:.075,depth:.075},root,[0,barY,0],mat('hpFill'+Math.random(),'#c75b63'));barFill.metadata={fullWidth:1};barFill.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
  for(const mesh of root.getChildMeshes())if(mesh!==barBack&&mesh!==barFill)shadows.addShadowCaster(mesh);
  const procMeshes=scene.meshes.slice(meshStartIndex).filter(m=>m!==barBack&&m!==barFill);const enemy={type,name:cfg.name,root,hp:cfg.hp,maxHp:cfg.hp,speed:cfg.speed,attackRange:cfg.range,damage:cfg.damage,attackRate:cfg.rate,attackCooldown:.7,hit:0,skin,barFill,barBack,limbs,procMeshes,modelRoot:null,modelRoots:[],animationGroups:[],currentAnim:'',deathAnimPlayed:false,phase:Math.random()*6.28,attackAnim:0,windup:0,warning:null,knockback:new BABYLON.Vector3(0,0,0),dying:false,deathTime:0};enemies.push(enemy);attachEnemyAsset(enemy);
 }
