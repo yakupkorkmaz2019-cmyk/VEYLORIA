@@ -261,8 +261,12 @@ for(let e of enemies){
   if(e.warning){e.warning.scaling.setAll(1+Math.sin(animationClock*18)*.08);e.warning.material.alpha=.45+Math.sin(animationClock*18)*.25;}
   if(e.windup<=0){
    if(e.type==='archer'){
-    const bolt=BABYLON.MeshBuilder.CreateSphere('enemyArrow',{diameter:.2},scene);bolt.position=e.root.position.add(new BABYLON.Vector3(0,1.15,0));bolt.material=mat('enemyArrowMat'+Math.random(),'#e0d7bd','#b7a98c');
-    const aim=player.position.add(new BABYLON.Vector3(0,.85,0)).subtract(bolt.position).normalize();hostileShots.push({mesh:bolt,dir:aim,speed:8.5,damage:e.damage,life:2.2});
+    const bolt=BABYLON.MeshBuilder.CreateCylinder('enemyArrowShaft',{height:.82,diameter:.038,tessellation:8},scene);bolt.position=e.root.position.add(new BABYLON.Vector3(0,1.15,0));
+    bolt.material=mat('enemyArrowWood'+Math.random(),'#9b7044','#654326');
+    const arrowTip=BABYLON.MeshBuilder.CreateCylinder('enemyArrowTip',{height:.22,diameterTop:0,diameterBottom:.13,tessellation:8},scene);arrowTip.parent=bolt;arrowTip.position.y=.49;arrowTip.material=mat('enemyArrowHead'+Math.random(),'#aeb8c2','#71808e');
+    const fletchMat=mat('enemyArrowFletch'+Math.random(),'#a64e36','#713022');
+    for(let k=0;k<3;k++){const fin=BABYLON.MeshBuilder.CreateBox('enemyArrowFletching',{width:.105,height:.19,depth:.018},scene);fin.parent=bolt;fin.position.y=-.31;fin.rotation.y=k*Math.PI/3;fin.material=fletchMat;}
+    const aim=player.position.add(new BABYLON.Vector3(0,.85,0)).subtract(bolt.position).normalize();bolt.rotationQuaternion=BABYLON.Quaternion.FromUnitVectorsToRef?BABYLON.Quaternion.FromUnitVectorsToRef(BABYLON.Axis.Y,aim,new BABYLON.Quaternion()):BABYLON.Quaternion.FromEulerAngles(Math.atan2(aim.z,aim.y),0,-Math.atan2(aim.x,aim.y));hostileShots.push({mesh:bolt,dir:aim,speed:8.5,damage:e.damage,life:2.2});
    }else if(dodgeTime<=0&&d<=e.attackRange+.35){applyPlayerDamage(Math.max(1,e.damage-getCharacterStats().defense));burst(player.position.add(new BABYLON.Vector3(0,.8,0)),e.type==='golem'?'#a6a6a0':'#d28b73');}
    if(e.warning){e.warning.dispose();e.warning=null;}e.attackCooldown=e.attackRate;
   }
