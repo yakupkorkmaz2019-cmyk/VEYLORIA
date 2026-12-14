@@ -21,6 +21,7 @@
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js" onerror="this.onerror=null;this.src='https://cdn.babylonjs.com/babylon.js';"></script>
+<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
 </head>
 <body>
 <canvas id="renderCanvas"></canvas><div id="rotateNotice">VEYLORIA için telefonu yatay konuma çevir.</div>
@@ -51,7 +52,7 @@
 <script>
 (()=>{
 const canvas=document.getElementById('renderCanvas'),engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true});
-let animationClock=0,cameraShake=0,playerHitTime=0,weaponAnimTime=0,scene,camera,player,playerVisuals=null,shadows=null,obstacles=[],weapon='sword',enemies=[],shots=[],hostileShots=[],score=0,kills=0,hp=100,stamina=100,active=false,spawn=0,cooldown=0,dodgeCooldown=0,dodgeTime=0,dodgeDir={x:0,z:1},specialCooldown=0,comboStep=0,comboTimer=0,joy={x:0,y:0},joyOn=false,joyPointerId=null,keys={},level=1,xp=0,gold=0,relics=0,xpNext=60,ownedWeapons=['sword'],ownedArmors=['traveler'],lootDrops=[];
+let animationClock=0,cameraShake=0,playerHitTime=0,weaponAnimTime=0,scene,camera,player,playerVisuals=null,shadows=null,obstacles=[],weapon='sword',enemies=[],shots=[],hostileShots=[],score=0,kills=0,hp=100,stamina=100,active=false,spawn=0,cooldown=0,dodgeCooldown=0,dodgeTime=0,dodgeDir={x:0,z:1},specialCooldown=0,comboStep=0,comboTimer=0,joy={x:0,y:0},joyOn=false,joyPointerId=null,keys={},level=1,xp=0,gold=0,relics=0,xpNext=60,ownedWeapons=['sword'],ownedArmors=['traveler'],lootDrops=[],enemyAssetContainers={},enemyAssetLoading=false;
 const weaponCatalog={sword:{name:'Kılıç',style:'Yakın dövüş',damage:2,range:3.2,cooldown:.55,projectileSpeed:0},bow:{name:'Yay',style:'Uzak saldırı',damage:1,range:30,cooldown:.42,projectileSpeed:18},staff:{name:'Asa',style:'Büyü',damage:2,range:30,cooldown:.62,projectileSpeed:13}};
 const equipment={weapon:'sword',armor:{id:'traveler',name:'Gezgin Zırhı',defense:0,maxHpBonus:0,moveBonus:0}};
 const armorCatalog=[{id:'traveler',name:'Gezgin Zırhı',description:'Dengeli başlangıç zırhı',defense:0,maxHpBonus:0,moveBonus:0},{id:'scout',name:'İzci Derisi',description:'Hafif yapı · +1 hareket hızı',defense:0,maxHpBonus:0,moveBonus:1},{id:'iron',name:'Demir Muhafız',description:'Ağır koruma · +3 savunma, +25 can',defense:3,maxHpBonus:25,moveBonus:-.6}];
@@ -134,10 +135,47 @@ updateEquipmentVisuals();
 camera.lockedTarget=player;
 scene.onBeforeRenderObservable.add(()=>{if(player&&camera){camera.target.copyFrom(player.position);if(cameraShake>0){camera.target.x+=(Math.random()-.5)*cameraShake*.16;camera.target.y+=(Math.random()-.5)*cameraShake*.1;}}});
 }
+function playEnemyAnimation(e,names,loop=true){
+ if(!e.animationGroups||!e.animationGroups.length)return;
+ const wanted=names.map(n=>n.toLowerCase());
+ const group=e.animationGroups.find(g=>wanted.includes(g.name.toLowerCase()));
+ if(!group||e.currentAnim===group.name)return;
+ e.animationGroups.forEach(g=>{if(g!==group)g.stop();});
+ group.start(loop);e.currentAnim=group.name;
+}
+function attachEnemyAsset(e){
+ const container=enemyAssetContainers[e.type];if(!container||e.modelRoot)return;
+ try{
+  const instance=container.instantiateModelsToScene(n=>'veyloria_'+e.type+'_'+Math.random().toString(36).slice(2)+'_'+n,false);
+  e.modelRoots=instance.rootNodes||[];
+  e.modelRoots.forEach(n=>{n.parent=e.root;n.position.set(0,0,0);});
+  e.modelRoot=e.modelRoots[0]||null;
+  if(e.modelRoot)e.modelRoot.scaling.setAll(e.type==='golem'?1.12:1);
+  e.animationGroups=instance.animationGroups||[];
+  e.procMeshes.forEach(m=>{if(m&&!m.isDisposed())m.isVisible=false;});
+  playEnemyAnimation(e,['idle'],true);
+ }catch(err){console.warn('VEYLORIA asset instance error:',e.type,err);}
+}
+async function loadEnemyAssets(){
+ if(enemyAssetLoading)return;enemyAssetLoading=true;
+ const assets={
+  goblin:'https://gobkit.com/freebies/human006/OrcLegionary.glb',
+  archer:'https://gobkit.com/freebies/human006/OrcLegionArcher.glb',
+  golem:'https://gobkit.com/freebies/human010/BloodironJuggernaut.glb'
+ };
+ for(const [type,url] of Object.entries(assets)){
+  try{
+   const container=await BABYLON.SceneLoader.LoadAssetContainerAsync('',url,scene);
+   enemyAssetContainers[type]=container;
+   enemies.filter(e=>e.type===type).forEach(attachEnemyAsset);
+  }catch(err){console.warn('VEYLORIA asset yüklenemedi:',type,err);}
+ }
+ enemyAssetLoading=false;
+}
 function spawnEnemy(){
  const roll=Math.random(),type=roll<.48?'goblin':roll<.8?'archer':'golem';
  const cfg={goblin:{name:'Goblin',hp:25,speed:1.65,range:1.35,damage:7,rate:1.15,color:'#96565a'},archer:{name:'İskelet Okçu',hp:18,speed:1.25,range:7.5,damage:6,rate:1.9,color:'#b8b1a0'},golem:{name:'Taş Golemi',hp:69,speed:.72,range:1.65,damage:16,rate:2.15,color:'#777d80'}}[type];
- const a=Math.random()*Math.PI*2,r=12+Math.random()*3,root=new BABYLON.TransformNode(type,scene);root.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
+ const meshStartIndex=scene.meshes.length;const a=Math.random()*Math.PI*2,r=12+Math.random()*3,root=new BABYLON.TransformNode(type,scene);root.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
  const skin=mat('enemySkin'+Math.random(),cfg.color),darkMat=mat('enemyDark'+Math.random(),type==='goblin'?'#49312e':type==='archer'?'#77756d':'#454d52'),detail=mat('enemyDetail'+Math.random(),type==='goblin'?'#d0a16d':type==='archer'?'#d9d2bc':'#a0a7a5'),eye=mat('enemyEye'+Math.random(),type==='goblin'?'#f4d06e':'#e5a65f','#a94f24');
  const part=(name,kind,opts,parent,pos,material,scale)=>{const m=kind==='sphere'?BABYLON.MeshBuilder.CreateSphere(name,opts,scene):kind==='cylinder'?BABYLON.MeshBuilder.CreateCylinder(name,opts,scene):kind==='torus'?BABYLON.MeshBuilder.CreateTorus(name,opts,scene):BABYLON.MeshBuilder.CreateBox(name,opts,scene);m.parent=parent;m.position.set(pos[0],pos[1],pos[2]);if(scale)m.scaling.set(scale[0],scale[1],scale[2]);m.material=material;return m;};
  const pivot=(name,pos)=>{const p=new BABYLON.TransformNode(name,scene);p.parent=root;p.position.set(pos[0],pos[1],pos[2]);return p;},limbs={};
@@ -171,7 +209,7 @@ function spawnEnemy(){
  const barY=type==='golem'?2.38:2.18,barBack=part('enemyHpBack','box',{width:1.05,height:.1,depth:.06},root,[0,barY,0],mat('hpBack'+Math.random(),'#351f25'));barBack.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
  const barFill=part('enemyHpFill','box',{width:1,height:.075,depth:.075},root,[0,barY,-.01],mat('hpFill'+Math.random(),'#c75b63'));barFill.metadata={fullWidth:1};barFill.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
  for(const mesh of root.getChildMeshes())if(mesh!==barBack&&mesh!==barFill)shadows.addShadowCaster(mesh);
- enemies.push({type,name:cfg.name,root,hp:cfg.hp,maxHp:cfg.hp,speed:cfg.speed,attackRange:cfg.range,damage:cfg.damage,attackRate:cfg.rate,attackCooldown:.7,hit:0,skin,barFill,limbs,phase:Math.random()*6.28,attackAnim:0,windup:0,warning:null,knockback:new BABYLON.Vector3(0,0,0),dying:false,deathTime:0});
+ const procMeshes=scene.meshes.slice(meshStartIndex).filter(m=>m!==barBack&&m!==barFill);const enemy={type,name:cfg.name,root,hp:cfg.hp,maxHp:cfg.hp,speed:cfg.speed,attackRange:cfg.range,damage:cfg.damage,attackRate:cfg.rate,attackCooldown:.7,hit:0,skin,barFill,barBack,limbs,procMeshes,modelRoot:null,modelRoots:[],animationGroups:[],currentAnim:'',deathAnimPlayed:false,phase:Math.random()*6.28,attackAnim:0,windup:0,warning:null,knockback:new BABYLON.Vector3(0,0,0),dying:false,deathTime:0};enemies.push(enemy);attachEnemyAsset(enemy);
 }
 const effects=[];
 function addEffect(mesh,life=.28){effects.push({mesh,life,max:life});return mesh;}
@@ -191,7 +229,7 @@ function moveVector(){let sx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys
 function update(){if(!active)return;let dt=Math.min(engine.getDeltaTime()/1000,.04),m=moveVector();cameraShake=Math.max(0,cameraShake-dt*2.8);if(playerHitTime>0){playerHitTime=Math.max(0,playerHitTime-dt);if(playerHitTime===0&&playerVisuals&&playerVisuals.torso&&playerVisuals.torso.material)playerVisuals.torso.material.emissiveColor.set(0,0,0);}cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);specialCooldown=Math.max(0,specialCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);comboTimer=Math.max(0,comboTimer-dt);if(comboTimer===0)comboStep=0;stamina=Math.min(100,stamina+22*dt);let speed=getCharacterStats().moveSpeed;if(dodgeTime>0){player.position.x+=dodgeDir.x*speed*3.2*dt;player.position.z+=dodgeDir.z*speed*3.2*dt;}else{const nx=player.position.x+m.x*speed*dt,nz=player.position.z+m.z*speed*dt;let blockedX=false,blockedZ=false;for(const o of obstacles){const rr=o.r+.48;if(Math.hypot(nx-o.x,player.position.z-o.z)<rr)blockedX=true;if(Math.hypot(player.position.x-o.x,nz-o.z)<rr)blockedZ=true;}if(!blockedX)player.position.x=nx;if(!blockedZ)player.position.z=nz;}player.position.x=Math.max(-14,Math.min(14,player.position.x));player.position.z=Math.max(-14,Math.min(14,player.position.z));animationClock+=dt;const moving=Math.hypot(m.x,m.z)>.08;if(moving)player.rotation.y=Math.atan2(m.x,m.z);const gaitRate=dodgeTime>0?17:11;const gait=Math.sin(animationClock*gaitRate)*(moving?(dodgeTime>0?.92:.58):0);const blend=Math.min(1,dt*12);const ease=(obj,axis,target)=>{obj.rotation[axis]+=(target-obj.rotation[axis])*blend;};ease(playerVisuals.leftLeg,'x',gait);ease(playerVisuals.rightLeg,'x',-gait);ease(playerVisuals.leftArm,'x',-gait*.42-(dodgeTime>0?.35:0));ease(playerVisuals.rightArm,'x',gait*.42-(dodgeTime>0?.2:0));weaponAnimTime=Math.max(0,weaponAnimTime-dt);const animDuration=weapon==='bow'?.56:.42,swingPhase=1-weaponAnimTime/animDuration,weaponPulse=Math.sin(Math.max(0,Math.min(1,swingPhase))*Math.PI);let drawAmount=0;if(weapon==='bow'&&weaponAnimTime>0){drawAmount=swingPhase<.62?Math.min(1,swingPhase/.62):Math.max(0,(1-swingPhase)/.38);drawAmount=Math.min(1,drawAmount);}ease(playerVisuals.leftArm,'x',-gait*.42-(dodgeTime>0?.35:0)-(weapon==='bow'?drawAmount*.12:0));ease(playerVisuals.rightArm,'x',gait*.42-(dodgeTime>0?.2:0)-(weapon==='sword'?weaponPulse*.85:weapon==='bow'?drawAmount*.9:weaponPulse*.48));ease(playerVisuals.rightArm,'z',weapon==='bow'?drawAmount*.38:weapon==='sword'?(comboStep===2?1:-1)*weaponPulse*.58:0);if(weapon==='sword'){playerVisuals.weaponHandle.rotation.z=weaponPulse*.28;}else if(weapon==='bow'){playerVisuals.bowPivot.rotation.z=drawAmount*.16;playerVisuals.bowPivot.rotation.x=-drawAmount*.12;playerVisuals.bowArrow.isVisible=drawAmount>.04;playerVisuals.bowArrowTip.isVisible=drawAmount>.04;playerVisuals.bowArrow.position.z=.43-drawAmount*.34;const pulledString=[new BABYLON.Vector3(0,-.48,0),new BABYLON.Vector3(0,0,-drawAmount*.38),new BABYLON.Vector3(0,.48,0)];BABYLON.MeshBuilder.CreateLines('bowString',{points:pulledString,instance:playerVisuals.bowString});}else{playerVisuals.staffPivot.rotation.x=-weaponPulse*.32;playerVisuals.staffPivot.rotation.z=weaponPulse*.2;playerVisuals.staffOrb.scaling.setAll(1+weaponPulse*.28);}if(weaponAnimTime===0){playerVisuals.weaponHandle.rotation.z=0;playerVisuals.bowPivot.rotation.z=0;playerVisuals.bowPivot.rotation.x=0;playerVisuals.bowArrow.position.z=.43;playerVisuals.bowArrow.isVisible=false;playerVisuals.bowArrowTip.isVisible=false;playerVisuals.staffPivot.rotation.x=0;playerVisuals.staffPivot.rotation.z=0;playerVisuals.staffOrb.scaling.setAll(1);BABYLON.MeshBuilder.CreateLines('bowString',{points:[new BABYLON.Vector3(0,-.48,0),new BABYLON.Vector3(0,0,0),new BABYLON.Vector3(0,.48,0)],instance:playerVisuals.bowString});}ease(playerVisuals.torso,'z',moving?Math.sin(animationClock*gaitRate*.5)*.035:0);ease(playerVisuals.torso,'x',dodgeTime>0?-.16:moving?-.025:0);ease(playerVisuals.head,'x',moving?Math.sin(animationClock*gaitRate)*.018:Math.sin(animationClock*2)*.012);ease(playerVisuals.cloak,'x',-.08+(moving?Math.sin(animationClock*gaitRate-.7)*.09:Math.sin(animationClock*1.7)*.018));playerVisuals.torso.position.y=1.12+(moving?Math.abs(Math.sin(animationClock*gaitRate))*.025:Math.sin(animationClock*2)*.012);playerVisuals.hips.position.y=.94+(moving?Math.abs(Math.sin(animationClock*gaitRate))*.018:0);
 spawn-=dt;if(spawn<=0&&enemies.length<9){spawnEnemy();spawn=Math.max(.7,1.8-kills*.025);}
 for(let e of enemies){
- if(e.dying){e.deathTime+=dt;e.root.rotation.z+=(e.type==='golem'?1.1:2.8)*dt;e.root.position.y-=dt*(e.type==='golem'?1.2:2.1);e.root.scaling.scaleInPlace(Math.max(.001,1-dt*(e.type==='golem'?.55:1.15)));continue;}
+ if(e.dying){if(!e.deathAnimPlayed){playEnemyAnimation(e,['death'],false);e.deathAnimPlayed=true;}e.deathTime+=dt;e.root.rotation.z+=(e.type==='golem'?1.1:2.8)*dt;e.root.position.y-=dt*(e.type==='golem'?1.2:2.1);e.root.scaling.scaleInPlace(Math.max(.001,1-dt*(e.type==='golem'?.55:1.15)));continue;}
  if(e.knockback.lengthSquared()>.001){e.root.position.addInPlace(e.knockback.scale(dt));e.knockback.scaleInPlace(Math.max(0,1-dt*8));}
  const prevEnemyX=e.root.position.x,prevEnemyZ=e.root.position.z;
  let dir=player.position.subtract(e.root.position);dir.y=0;let d=dir.length();
@@ -213,7 +251,7 @@ for(let e of enemies){
  }else if(d>e.attackRange){dir.normalize();e.root.position.addInPlace(dir.scale(e.speed*dt));}
  else if(e.attackCooldown<=0){e.windup=e.type==='golem'?.82:.42;e.warning=BABYLON.MeshBuilder.CreateTorus('meleeWarning',{diameter:e.type==='golem'?2.3:1.55,thickness:.07,tessellation:28},scene);e.warning.position.copyFrom(e.root.position);e.warning.position.y=.08;e.warning.material=mat('meleeWarningMat','#ff684c','#ff2c20');e.warning.material.alpha=.72;}
  if(d>.08)e.root.rotation.y=Math.atan2(dir.x,dir.z);
- const enemyMoving=Math.hypot(e.root.position.x-prevEnemyX,e.root.position.z-prevEnemyZ)>.001;e.phase+=dt*(enemyMoving?8:2);e.attackAnim=Math.max(0,e.attackAnim-dt);
+ const enemyMoving=Math.hypot(e.root.position.x-prevEnemyX,e.root.position.z-prevEnemyZ)>.001;e.phase+=dt*(enemyMoving?8:2);e.attackAnim=Math.max(0,e.attackAnim-dt);if(e.attackAnim>0)playEnemyAnimation(e,['attack'],false);else playEnemyAnimation(e,[enemyMoving?'walk':'idle',enemyMoving?'run':'idle'],true);
  const swing=Math.sin(e.phase)*(enemyMoving?.42:.035),attackPose=e.attackAnim>0?Math.sin((.32-e.attackAnim)/.32*Math.PI)*.9:0;
  if(e.limbs.leftLeg){e.limbs.leftLeg.rotation.x=swing;e.limbs.rightLeg.rotation.x=-swing;e.limbs.leftArm.rotation.x=-swing*.65;e.limbs.rightArm.rotation.x=swing*.65;}
  if(e.type==='golem'){e.limbs.leftArm.rotation.x+=attackPose*.9;e.limbs.rightArm.rotation.x+=attackPose*.9;e.root.position.y=enemyMoving?Math.abs(Math.sin(e.phase*2))*.035:0;}
@@ -242,7 +280,7 @@ if(hp<=0){active=false;document.body.classList.remove('playing');$('hud').style.
 function renderInventory(){let w=$('weaponItems'),a=$('armorItems');w.innerHTML='';a.innerHTML='';for(let id of ownedWeapons){ let item=weaponCatalog[id],b=document.createElement('button');b.className='invItem'+(equipment.weapon===id?' equipped':'');b.innerHTML='<span>⚔ '+item.name+'<small>'+item.style+' · Hasar '+item.damage+' · Menzil '+item.range+'</small></span><strong>'+(equipment.weapon===id?'KUŞANILDI':'KUŞAN')+'</strong>';b.onclick=()=>{equipment.weapon=id;weapon=id;$('weaponText').textContent=item.name+' · '+item.style;updateEquipmentVisuals();renderInventory();};w.appendChild(b);}for(let item of armorCatalog.filter(x=>ownedArmors.includes(x.id))){let b=document.createElement('button');b.className='invItem'+(equipment.armor.id===item.id?' equipped':'');b.innerHTML='<span>🛡 '+item.name+'<small>'+item.description+'</small></span><strong>'+(equipment.armor.id===item.id?'KUŞANILDI':'KUŞAN')+'</strong>';b.onclick=()=>{const oldMax=getCharacterStats().maxHp;equipment.armor=item;const stats=getCharacterStats();hp=Math.min(stats.maxHp,hp+Math.max(0,stats.maxHp-oldMax));updateEquipmentVisuals();renderInventory();};a.appendChild(b);}let s=getCharacterStats();$('statSummary').textContent='Güncel değerler · Can: '+s.maxHp+' · Hasar: '+s.damage+' · Savunma: '+s.defense+' · Hareket: '+s.moveSpeed.toFixed(1);}
 function reset(){document.body.classList.add('playing');enemies.forEach(e=>{if(e.warning)e.warning.dispose();e.root.dispose();});shots.forEach(s=>s.mesh.dispose());hostileShots.forEach(s=>s.mesh.dispose());hostileShots=[];lootDrops.forEach(d=>{d.mesh.dispose();d.ring.dispose();});lootDrops=[];effects.forEach(fx=>fx.mesh.dispose());effects.length=0;enemies=[];shots=[];hostileShots=[];score=0;kills=0;level=1;xp=0;gold=0;relics=0;xpNext=60;baseCharacter.maxHp=100;baseCharacter.attackPower=0;hp=getCharacterStats().maxHp;stamina=100;dodgeCooldown=0;dodgeTime=0;specialCooldown=0;comboStep=0;comboTimer=0;weaponAnimTime=0;$('attack').textContent='SALDIR';spawn=0;player.position.set(0,0,0);player.rotation.set(0,0,0);active=true;document.body.classList.add('playing');$('menu').style.display='none';$('result').style.display='none';$('hud').style.display='block';}
 document.querySelectorAll('.weapon').forEach(b=>b.onclick=()=>{document.querySelectorAll('.weapon').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');weapon=b.dataset.weapon;equipment.weapon=weapon;ownedWeapons=[...new Set([...ownedWeapons,weapon])];});
-$('start').onclick=async()=>{try{try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){}try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}if(!window.BABYLON)throw new Error('Babylon.js 3D motoru yüklenemedi.');makeScene();let stats=getCharacterStats();$('weaponText').textContent=stats.weaponName+' · '+stats.style;reset();}catch(err){console.error('VEYLORIA başlatma hatası:',err);active=false;$('hud').style.display='none';$('menu').style.display='flex';const s=$('launchStatus');if(s)s.textContent='Oyun açılamadı: '+(err&&err.message?err.message:String(err));}};
+$('start').onclick=async()=>{try{try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){}try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}if(!window.BABYLON)throw new Error('Babylon.js 3D motoru yüklenemedi.');makeScene();loadEnemyAssets();let stats=getCharacterStats();$('weaponText').textContent=stats.weaponName+' · '+stats.style;reset();}catch(err){console.error('VEYLORIA başlatma hatası:',err);active=false;$('hud').style.display='none';$('menu').style.display='flex';const s=$('launchStatus');if(s)s.textContent='Oyun açılamadı: '+(err&&err.message?err.message:String(err));}};
 $('again').onclick=reset;$('inventoryToggle').onclick=()=>{renderInventory();$('inventory').style.display='flex';};$('inventoryClose').onclick=()=>{$('inventory').style.display='none';};
 function bindAction(id,fn){const el=$(id);el.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();fn();});el.addEventListener('click',e=>{if(e.detail===0){e.preventDefault();fn();}});}
 bindAction('attack',attack);bindAction('dodge',dodge);bindAction('special',specialAttack);
