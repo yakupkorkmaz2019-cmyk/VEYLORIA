@@ -117,10 +117,10 @@ for(const [side,pivot] of [['L',leftArm],['R',rightArm]]){part(side+'Sleeve','ca
 const leftLeg=node('leftLegPivot',hips,[-.2,-.02,0]),rightLeg=node('rightLegPivot',hips,[.2,-.02,0]);
 for(const [side,pivot] of [['L',leftLeg],['R',rightLeg]]){part(side+'Thigh','capsule',{height:.62,radius:.17},pivot,[0,-.31,0],leather);part(side+'Greave','box',{width:.29,height:.48,depth:.12},pivot,[0,-.52,.14],armor);part(side+'Boot','box',{width:.34,height:.24,depth:.48},pivot,[0,-.68,.1],bootMat);}
 const rightHand=node('weaponHand',rightArm,[0,-.76,.04]);
-const swordHandle=part('swordGrip','cylinder',{height:.34,diameter:.075,tessellation:12},rightHand,[0,0,.15],leather);
-const weap=part('weaponVisual','box',{width:.105,height:1.02,depth:.045},rightHand,[0,.62,.15],blade);weap.name='weaponVisual';weap.rotation.z=-.12;
-const crossguard=part('weaponGuard','box',{width:.36,height:.075,depth:.09},rightHand,[0,.18,.15],gold);
-const pommel=part('swordPommel','sphere',{diameter:.13,segments:12},rightHand,[0,-.2,.15],gold);
+const swordHandle=part('swordGrip','cylinder',{height:.34,diameter:.075,tessellation:12},rightHand,[.12,0,.25],leather);
+const weap=part('weaponVisual','box',{width:.105,height:1.02,depth:.045},rightHand,[.12,.62,.25],blade);weap.name='weaponVisual';weap.rotation.z=-.12;
+const crossguard=part('weaponGuard','box',{width:.36,height:.075,depth:.09},rightHand,[.12,.18,.25],gold);
+const pommel=part('swordPommel','sphere',{diameter:.13,segments:12},rightHand,[.12,-.2,.25],gold);
 const bowPivot=node('bowPivot',leftArm,[0,-.68,.12]);
 const bowPoints=[new BABYLON.Vector3(0,-.48,0),new BABYLON.Vector3(.2,-.35,0),new BABYLON.Vector3(.31,-.12,0),new BABYLON.Vector3(.33,.12,0),new BABYLON.Vector3(.2,.36,0),new BABYLON.Vector3(0,.48,0)];
 const bowCurve=part('actualCurvedBow','tube',{path:bowPoints,radius:.045,tessellation:10},bowPivot,[0,0,0],bowWood);
