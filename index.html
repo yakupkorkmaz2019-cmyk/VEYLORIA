@@ -51,7 +51,7 @@
 <script>
 (()=>{
 const canvas=document.getElementById('renderCanvas'),engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true});
-let animationClock=0,scene,camera,player,playerVisuals=null,shadows=null,obstacles=[],weapon='sword',enemies=[],shots=[],hostileShots=[],score=0,kills=0,hp=100,stamina=100,active=false,spawn=0,cooldown=0,dodgeCooldown=0,dodgeTime=0,dodgeDir={x:0,z:1},specialCooldown=0,comboStep=0,comboTimer=0,joy={x:0,y:0},joyOn=false,joyPointerId=null,keys={},level=1,xp=0,gold=0,relics=0,xpNext=60,ownedWeapons=['sword'],ownedArmors=['traveler'],lootDrops=[];
+let animationClock=0,cameraShake=0,playerHitTime=0,scene,camera,player,playerVisuals=null,shadows=null,obstacles=[],weapon='sword',enemies=[],shots=[],hostileShots=[],score=0,kills=0,hp=100,stamina=100,active=false,spawn=0,cooldown=0,dodgeCooldown=0,dodgeTime=0,dodgeDir={x:0,z:1},specialCooldown=0,comboStep=0,comboTimer=0,joy={x:0,y:0},joyOn=false,joyPointerId=null,keys={},level=1,xp=0,gold=0,relics=0,xpNext=60,ownedWeapons=['sword'],ownedArmors=['traveler'],lootDrops=[];
 const weaponCatalog={sword:{name:'Kılıç',style:'Yakın dövüş',damage:2,range:3.2,cooldown:.55,projectileSpeed:0},bow:{name:'Yay',style:'Uzak saldırı',damage:1,range:30,cooldown:.42,projectileSpeed:18},staff:{name:'Asa',style:'Büyü',damage:2,range:30,cooldown:.62,projectileSpeed:13}};
 const equipment={weapon:'sword',armor:{id:'traveler',name:'Gezgin Zırhı',defense:0,maxHpBonus:0,moveBonus:0}};
 const armorCatalog=[{id:'traveler',name:'Gezgin Zırhı',description:'Dengeli başlangıç zırhı',defense:0,maxHpBonus:0,moveBonus:0},{id:'scout',name:'İzci Derisi',description:'Hafif yapı · +1 hareket hızı',defense:0,maxHpBonus:0,moveBonus:1},{id:'iron',name:'Demir Muhafız',description:'Ağır koruma · +3 savunma, +25 can',defense:3,maxHpBonus:25,moveBonus:-.6}];
@@ -132,7 +132,7 @@ playerVisuals={bodyMat:armor,cloakMat:dark,blade:weap,bow:bowCurve,bowVisual:bow
 for(const mesh of player.getChildMeshes())shadows.addShadowCaster(mesh);
 updateEquipmentVisuals();
 camera.lockedTarget=player;
-scene.onBeforeRenderObservable.add(()=>{if(player&&camera)camera.target.copyFrom(player.position);});
+scene.onBeforeRenderObservable.add(()=>{if(player&&camera){camera.target.copyFrom(player.position);if(cameraShake>0){camera.target.x+=(Math.random()-.5)*cameraShake*.16;camera.target.y+=(Math.random()-.5)*cameraShake*.1;}}});
 }
 function spawnEnemy(){
  const roll=Math.random(),type=roll<.48?'goblin':roll<.8?'archer':'golem';
@@ -171,12 +171,13 @@ function spawnEnemy(){
  const barY=type==='golem'?2.38:2.18,barBack=part('enemyHpBack','box',{width:1.05,height:.1,depth:.06},root,[0,barY,0],mat('hpBack'+Math.random(),'#351f25'));barBack.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
  const barFill=part('enemyHpFill','box',{width:1,height:.075,depth:.075},root,[0,barY,-.01],mat('hpFill'+Math.random(),'#c75b63'));barFill.metadata={fullWidth:1};barFill.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
  for(const mesh of root.getChildMeshes())if(mesh!==barBack&&mesh!==barFill)shadows.addShadowCaster(mesh);
- enemies.push({type,name:cfg.name,root,hp:cfg.hp,maxHp:cfg.hp,speed:cfg.speed,attackRange:cfg.range,damage:cfg.damage,attackRate:cfg.rate,attackCooldown:.7,hit:0,skin,barFill,limbs,phase:Math.random()*6.28,attackAnim:0,knockback:new BABYLON.Vector3(0,0,0),dying:false,deathTime:0});
+ enemies.push({type,name:cfg.name,root,hp:cfg.hp,maxHp:cfg.hp,speed:cfg.speed,attackRange:cfg.range,damage:cfg.damage,attackRate:cfg.rate,attackCooldown:.7,hit:0,skin,barFill,limbs,phase:Math.random()*6.28,attackAnim:0,windup:0,warning:null,knockback:new BABYLON.Vector3(0,0,0),dying:false,deathTime:0});
 }
 const effects=[];
 function addEffect(mesh,life=.28){effects.push({mesh,life,max:life});return mesh;}
 function burst(pos,color){for(let i=0;i<9;i++){let p=BABYLON.MeshBuilder.CreateSphere('spark',{diameter:.11},scene);p.position=pos.clone().add(new BABYLON.Vector3((Math.random()-.5)*.8,Math.random()*.8,(Math.random()-.5)*.8));p.material=mat('sparkMat'+Math.random(),color,color);p.metadata={velocity:new BABYLON.Vector3((Math.random()-.5)*3,Math.random()*3,(Math.random()-.5)*3)};addEffect(p,.38);}}
 function slashEffect(){let dir=new BABYLON.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));let arc=BABYLON.MeshBuilder.CreateTorus('swordArc',{diameter:2.05,thickness:.09,tessellation:32},scene);arc.position=player.position.add(dir.scale(1.05)).add(new BABYLON.Vector3(0,1.05,0));arc.rotation.x=Math.PI/2;arc.scaling.y=.48;let glow=mat('slashGlow','#f5d28b','#f5b94e');glow.alpha=.9;arc.material=glow;addEffect(arc,.22);}
+function applyPlayerDamage(amount){hp-=amount;cameraShake=Math.max(cameraShake,.85);playerHitTime=.22;if(playerVisuals&&playerVisuals.torso&&playerVisuals.torso.material)playerVisuals.torso.material.emissiveColor.set(.55,.035,.025);}
 function damageText(e,amount,color){const plane=BABYLON.MeshBuilder.CreatePlane('damageNumber',{size:1.1},scene);plane.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;plane.position=e.root.position.add(new BABYLON.Vector3((Math.random()-.5)*.35,2.35,(Math.random()-.5)*.25));const tex=new BABYLON.DynamicTexture('damageText'+Math.random(),{width:256,height:128},scene,false);tex.hasAlpha=true;tex.drawText(String(Math.max(1,Math.round(amount))),null,88,'bold 64px Arial',color,'transparent',true);const tm=new BABYLON.StandardMaterial('damageTextMat'+Math.random(),scene);tm.diffuseTexture=tex;tm.opacityTexture=tex;tm.emissiveColor=new BABYLON.Color3(1,1,1);tm.disableLighting=true;plane.material=tm;addEffect(plane,.72);plane.metadata={float:true};}
 function hitFlash(e,color){if(e.skin){e.skin.emissiveColor=BABYLON.Color3.FromHexString(color);e.hit=.16;}}
 function damageEnemy(e,amount,color='#f5c76e'){if(!e||e.dying)return;e.hp-=amount;const away=e.root.position.subtract(player.position);away.y=0;if(away.lengthSquared()>.001){away.normalize();e.knockback.addInPlace(away.scale(2.8));}hitFlash(e,color);damageText(e,amount,color);}
@@ -186,7 +187,7 @@ else{let target=null,best=stats.range;for(let e of enemies){let d=BABYLON.Vector
 function dodge(){if(!active||dodgeCooldown>0||stamina<25 )return;let m=moveVector();let len=Math.hypot(m.x,m.z);if(len>.05){dodgeDir={x:m.x/len,z:m.z/len};}else{dodgeDir={x:Math.sin(player.rotation.y),z:Math.cos(player.rotation.y)};}stamina-=25;dodgeCooldown=1.05;dodgeTime=.28;burst(player.position.add(new BABYLON.Vector3(0,.8,0)),'#9bc8d8');}
 function specialAttack(){if(!active||specialCooldown>0||dodgeTime>0)return;specialCooldown=8;const stats=getCharacterStats();const targets=enemies.filter(e=>BABYLON.Vector3.Distance(player.position,e.root.position)<(weapon==="sword"?4.6:weapon==="staff"?5.2:30));if(weapon==="sword"){slashEffect();for(const e of targets){damageEnemy(e,stats.damage*2.4,'#ffd47c');burst(e.root.position.add(new BABYLON.Vector3(0,1,0)),"#ffd47c");}}else if(weapon==="staff"){const ring=BABYLON.MeshBuilder.CreateTorus("arcaneBurst",{diameter:5.5,thickness:.18,tessellation:48},scene);ring.position=player.position.add(new BABYLON.Vector3(0,.12,0));ring.material=mat("arcaneBurstMat","#b99aff","#925cff");addEffect(ring,.55);for(const e of targets){damageEnemy(e,stats.damage*2.1,'#c5a6ff');burst(e.root.position.add(new BABYLON.Vector3(0,1,0)),"#c5a6ff");}}else{const target=targets.sort((a,b)=>BABYLON.Vector3.Distance(player.position,a.root.position)-BABYLON.Vector3.Distance(player.position,b.root.position))[0];if(target){for(let i=0;i<3;i++){const orb=BABYLON.MeshBuilder.CreateSphere("rapidArrow",{diameter:.18},scene);orb.position=player.position.add(new BABYLON.Vector3((i-1)*.16,1.25,0));orb.material=mat("rapidArrowMat"+i,"#f2d7a0","#d6b36c");shots.push({mesh:orb,target,damage:stats.damage*.85,speed:stats.projectileSpeed*1.35,trail:0,isMagic:false});}}}}
 function moveVector(){let sx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+joy.x,sy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0)+joy.y,l=Math.hypot(sx,sy);if(l>1){sx/=l;sy/=l;}let right=camera.getDirection(BABYLON.Axis.X);right.y=0;right.normalize();let forward=camera.getDirection(BABYLON.Axis.Z);forward.y=0;forward.normalize();return{x:right.x*sx-forward.x*sy,z:right.z*sx-forward.z*sy};}
-function update(){if(!active)return;let dt=Math.min(engine.getDeltaTime()/1000,.04),m=moveVector();cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);specialCooldown=Math.max(0,specialCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);comboTimer=Math.max(0,comboTimer-dt);if(comboTimer===0)comboStep=0;stamina=Math.min(100,stamina+22*dt);let speed=getCharacterStats().moveSpeed;if(dodgeTime>0){player.position.x+=dodgeDir.x*speed*3.2*dt;player.position.z+=dodgeDir.z*speed*3.2*dt;}else{const nx=player.position.x+m.x*speed*dt,nz=player.position.z+m.z*speed*dt;let blockedX=false,blockedZ=false;for(const o of obstacles){const rr=o.r+.48;if(Math.hypot(nx-o.x,player.position.z-o.z)<rr)blockedX=true;if(Math.hypot(player.position.x-o.x,nz-o.z)<rr)blockedZ=true;}if(!blockedX)player.position.x=nx;if(!blockedZ)player.position.z=nz;}player.position.x=Math.max(-14,Math.min(14,player.position.x));player.position.z=Math.max(-14,Math.min(14,player.position.z));animationClock+=dt;const moving=Math.hypot(m.x,m.z)>.08;if(moving)player.rotation.y=Math.atan2(m.x,m.z);const gaitRate=dodgeTime>0?17:11;const gait=Math.sin(animationClock*gaitRate)*(moving?(dodgeTime>0?.92:.58):0);const blend=Math.min(1,dt*12);const ease=(obj,axis,target)=>{obj.rotation[axis]+=(target-obj.rotation[axis])*blend;};ease(playerVisuals.leftLeg,'x',gait);ease(playerVisuals.rightLeg,'x',-gait);ease(playerVisuals.leftArm,'x',-gait*.42-(dodgeTime>0?.35:0));ease(playerVisuals.rightArm,'x',gait*.42-(dodgeTime>0?.2:0));ease(playerVisuals.torso,'z',moving?Math.sin(animationClock*gaitRate*.5)*.035:0);ease(playerVisuals.torso,'x',dodgeTime>0?-.16:moving?-.025:0);ease(playerVisuals.head,'x',moving?Math.sin(animationClock*gaitRate)*.018:Math.sin(animationClock*2)*.012);ease(playerVisuals.cloak,'x',-.08+(moving?Math.sin(animationClock*gaitRate-.7)*.09:Math.sin(animationClock*1.7)*.018));playerVisuals.torso.position.y=1.12+(moving?Math.abs(Math.sin(animationClock*gaitRate))*.025:Math.sin(animationClock*2)*.012);playerVisuals.hips.position.y=.94+(moving?Math.abs(Math.sin(animationClock*gaitRate))*.018:0);
+function update(){if(!active)return;let dt=Math.min(engine.getDeltaTime()/1000,.04),m=moveVector();cameraShake=Math.max(0,cameraShake-dt*2.8);if(playerHitTime>0){playerHitTime=Math.max(0,playerHitTime-dt);if(playerHitTime===0&&playerVisuals&&playerVisuals.torso&&playerVisuals.torso.material)playerVisuals.torso.material.emissiveColor.set(0,0,0);}cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);specialCooldown=Math.max(0,specialCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);comboTimer=Math.max(0,comboTimer-dt);if(comboTimer===0)comboStep=0;stamina=Math.min(100,stamina+22*dt);let speed=getCharacterStats().moveSpeed;if(dodgeTime>0){player.position.x+=dodgeDir.x*speed*3.2*dt;player.position.z+=dodgeDir.z*speed*3.2*dt;}else{const nx=player.position.x+m.x*speed*dt,nz=player.position.z+m.z*speed*dt;let blockedX=false,blockedZ=false;for(const o of obstacles){const rr=o.r+.48;if(Math.hypot(nx-o.x,player.position.z-o.z)<rr)blockedX=true;if(Math.hypot(player.position.x-o.x,nz-o.z)<rr)blockedZ=true;}if(!blockedX)player.position.x=nx;if(!blockedZ)player.position.z=nz;}player.position.x=Math.max(-14,Math.min(14,player.position.x));player.position.z=Math.max(-14,Math.min(14,player.position.z));animationClock+=dt;const moving=Math.hypot(m.x,m.z)>.08;if(moving)player.rotation.y=Math.atan2(m.x,m.z);const gaitRate=dodgeTime>0?17:11;const gait=Math.sin(animationClock*gaitRate)*(moving?(dodgeTime>0?.92:.58):0);const blend=Math.min(1,dt*12);const ease=(obj,axis,target)=>{obj.rotation[axis]+=(target-obj.rotation[axis])*blend;};ease(playerVisuals.leftLeg,'x',gait);ease(playerVisuals.rightLeg,'x',-gait);ease(playerVisuals.leftArm,'x',-gait*.42-(dodgeTime>0?.35:0));ease(playerVisuals.rightArm,'x',gait*.42-(dodgeTime>0?.2:0));ease(playerVisuals.torso,'z',moving?Math.sin(animationClock*gaitRate*.5)*.035:0);ease(playerVisuals.torso,'x',dodgeTime>0?-.16:moving?-.025:0);ease(playerVisuals.head,'x',moving?Math.sin(animationClock*gaitRate)*.018:Math.sin(animationClock*2)*.012);ease(playerVisuals.cloak,'x',-.08+(moving?Math.sin(animationClock*gaitRate-.7)*.09:Math.sin(animationClock*1.7)*.018));playerVisuals.torso.position.y=1.12+(moving?Math.abs(Math.sin(animationClock*gaitRate))*.025:Math.sin(animationClock*2)*.012);playerVisuals.hips.position.y=.94+(moving?Math.abs(Math.sin(animationClock*gaitRate))*.018:0);
 spawn-=dt;if(spawn<=0&&enemies.length<9){spawnEnemy();spawn=Math.max(.7,1.8-kills*.025);}
 for(let e of enemies){
  if(e.dying){e.deathTime+=dt;e.root.rotation.z+=(e.type==='golem'?1.1:2.8)*dt;e.root.position.y-=dt*(e.type==='golem'?1.2:2.1);e.root.scaling.scaleInPlace(Math.max(.001,1-dt*(e.type==='golem'?.55:1.15)));continue;}
@@ -194,22 +195,22 @@ for(let e of enemies){
  const prevEnemyX=e.root.position.x,prevEnemyZ=e.root.position.z;
  let dir=player.position.subtract(e.root.position);dir.y=0;let d=dir.length();
  e.attackCooldown=Math.max(0,e.attackCooldown-dt);
- if(e.type==='archer'){
+ if(e.windup>0){
+  e.windup-=dt;
+  if(e.warning){e.warning.scaling.setAll(1+Math.sin(animationClock*18)*.08);e.warning.material.alpha=.45+Math.sin(animationClock*18)*.25;}
+  if(e.windup<=0){
+   if(e.type==='archer'){
+    const bolt=BABYLON.MeshBuilder.CreateSphere('enemyArrow',{diameter:.2},scene);bolt.position=e.root.position.add(new BABYLON.Vector3(0,1.15,0));bolt.material=mat('enemyArrowMat'+Math.random(),'#e0d7bd','#b7a98c');
+    const aim=player.position.add(new BABYLON.Vector3(0,.85,0)).subtract(bolt.position).normalize();hostileShots.push({mesh:bolt,dir:aim,speed:8.5,damage:e.damage,life:2.2});
+   }else if(dodgeTime<=0&&d<=e.attackRange+.35){applyPlayerDamage(Math.max(1,e.damage-getCharacterStats().defense));burst(player.position.add(new BABYLON.Vector3(0,.8,0)),e.type==='golem'?'#a6a6a0':'#d28b73');}
+   if(e.warning){e.warning.dispose();e.warning=null;}e.attackCooldown=e.attackRate;e.attackAnim=e.type==='golem'?.7:.38;
+  }
+ }else if(e.type==='archer'){
   if(d>8){dir.normalize();e.root.position.addInPlace(dir.scale(e.speed*dt));}
   else if(d<5){dir.normalize();e.root.position.subtractInPlace(dir.scale(e.speed*dt));}
-  if(d<=11&&d>=4.5&&e.attackCooldown<=0){
-   const bolt=BABYLON.MeshBuilder.CreateSphere('enemyArrow',{diameter:.2},scene);
-   bolt.position=e.root.position.add(new BABYLON.Vector3(0,1.15,0));
-   bolt.material=mat('enemyArrowMat'+Math.random(),'#e0d7bd','#b7a98c');
-   const aim=player.position.add(new BABYLON.Vector3(0,.85,0)).subtract(bolt.position).normalize();
-   hostileShots.push({mesh:bolt,dir:aim,speed:8.5,damage:e.damage,life:2.2});e.attackCooldown=e.attackRate;e.attackAnim=.32;
-  }
- }else if(d>e.attackRange){
-  dir.normalize();e.root.position.addInPlace(dir.scale(e.speed*dt));
- }else if(e.attackCooldown<=0&&dodgeTime<=0){
-  hp-=Math.max(1,e.damage-getCharacterStats().defense);e.attackCooldown=e.attackRate;e.attackAnim=.32;
-  burst(player.position.add(new BABYLON.Vector3(0,.8,0)),e.type==='golem'?'#a6a6a0':'#d28b73');
- }
+  if(d<=11&&d>=4.5&&e.attackCooldown<=0){e.windup=.48;e.warning=BABYLON.MeshBuilder.CreateTorus('archerWarning',{diameter:1.25,thickness:.055,tessellation:24},scene);e.warning.position.copyFrom(e.root.position);e.warning.position.y=.08;e.warning.material=mat('archerWarningMat','#ff8b4c','#ff4b24');e.warning.material.alpha=.7;}
+ }else if(d>e.attackRange){dir.normalize();e.root.position.addInPlace(dir.scale(e.speed*dt));}
+ else if(e.attackCooldown<=0){e.windup=e.type==='golem'?.82:.42;e.warning=BABYLON.MeshBuilder.CreateTorus('meleeWarning',{diameter:e.type==='golem'?2.3:1.55,thickness:.07,tessellation:28},scene);e.warning.position.copyFrom(e.root.position);e.warning.position.y=.08;e.warning.material=mat('meleeWarningMat','#ff684c','#ff2c20');e.warning.material.alpha=.72;}
  if(d>.08)e.root.rotation.y=Math.atan2(dir.x,dir.z);
  const enemyMoving=Math.hypot(e.root.position.x-prevEnemyX,e.root.position.z-prevEnemyZ)>.001;e.phase+=dt*(enemyMoving?8:2);e.attackAnim=Math.max(0,e.attackAnim-dt);
  const swing=Math.sin(e.phase)*(enemyMoving?.42:.035),attackPose=e.attackAnim>0?Math.sin((.32-e.attackAnim)/.32*Math.PI)*.9:0;
@@ -227,7 +228,7 @@ shots=shots.filter(s=>!s.done);
   if(s.life<=0||s.mesh.isDisposed()){s.mesh.dispose();s.done=true;continue;}
   s.mesh.position.addInPlace(s.dir.scale(s.speed*dt));
   if(BABYLON.Vector3.Distance(s.mesh.position,player.position.add(new BABYLON.Vector3(0,.85,0)))<.72){
-   if(dodgeTime<=0)hp-=Math.max(1,s.damage-getCharacterStats().defense);
+   if(dodgeTime<=0)applyPlayerDamage(Math.max(1,s.damage-getCharacterStats().defense));
    burst(s.mesh.position,'#d8c9a7');s.mesh.dispose();s.done=true;
   }
  }
