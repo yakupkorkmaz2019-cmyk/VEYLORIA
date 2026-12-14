@@ -121,14 +121,14 @@ const pommel=part('swordPommel','sphere',{diameter:.12,segments:10},rightHand,[0
 const bowPivot=node('bowPivot',player,[.48,1.2,.12]);
 const bowPoints=[new BABYLON.Vector3(0,-.48,0),new BABYLON.Vector3(.2,-.35,0),new BABYLON.Vector3(.31,-.12,0),new BABYLON.Vector3(.33,.12,0),new BABYLON.Vector3(.2,.36,0),new BABYLON.Vector3(0,.48,0)];
 const bowCurve=part('actualCurvedBow','tube',{path:bowPoints,radius:.045,tessellation:10},bowPivot,[0,0,0],bowWood);
-const bowString= BABYLON.MeshBuilder.CreateLines('bowString',{points:[bowPoints[0],bowPoints[5]]},scene);bowString.parent=bowPivot;bowString.color=new BABYLON.Color3(.88,.82,.7);
+const veyloriaHeroBowStringMesh= BABYLON.MeshBuilder.CreateLines('bowString',{points:[bowPoints[0],bowPoints[5]]},scene);veyloriaHeroBowStringMesh.parent=bowPivot;veyloriaHeroBowStringMesh.color=new BABYLON.Color3(.88,.82,.7);
 const bowGrip=part('bowGrip','cylinder',{height:.22,diameter:.075,tessellation:8},bowPivot,[0,0,0],leather);bowGrip.rotation.z=Math.PI/2;
 const quiver=node('quiver',torso,[-.3,.03,-.32]);quiver.rotation.x=-.22;part('quiverBody','cylinder',{height:.72,diameter:.2,tessellation:8},quiver,[0,0,0],leather);for(let i=0;i<3;i++){let arrow=part('quiverArrow'+i,'cylinder',{height:.55,diameter:.018,tessellation:6},quiver,[(i-1)*.055,.39,0],steel);arrow.rotation.z=(i-1)*.08;}
 const staffPivot=node('staffPivot',player,[.48,1.08,.1]);
 const staffShaft=part('staffShaft','cylinder',{height:1.7,diameter:.075,tessellation:10},staffPivot,[0,.4,0],leather);
 const staffOrb=part('staffCrystal','sphere',{diameter:.27,segments:16},staffPivot,[0,1.3,0],mat('staffCrystalMat','#b99aff','#925cff'));
 const staffRing=part('staffRing','torus',{diameter:.42,thickness:.035,tessellation:20},staffPivot,[0,1.3,0],gold);staffRing.rotation.x=Math.PI/2;
-playerVisuals={bodyMat:armor,cloakMat:dark,blade:weap,bow:bowCurve,bowVisual:bowCurve,bowString,staffOrb,staffShaft,staffRing,leftLeg,rightLeg,leftArm,rightArm,weaponHandle:swordHandle,crossguard,head,torso,bowPivot,staffPivot,rightHand,quiver};
+playerVisuals={bodyMat:armor,cloakMat:dark,blade:weap,bow:bowCurve,bowVisual:bowCurve,bowString:veyloriaHeroBowStringMesh,staffOrb,staffShaft,staffRing,leftLeg,rightLeg,leftArm,rightArm,weaponHandle:swordHandle,crossguard,head,torso,bowPivot,staffPivot,rightHand,quiver};
 for(const mesh of player.getChildMeshes())shadows.addShadowCaster(mesh);
 updateEquipmentVisuals();
 camera.lockedTarget=player;
