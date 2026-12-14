@@ -21,7 +21,7 @@
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js" onerror="this.onerror=null;this.src='https://cdn.babylonjs.com/babylon.js';"></script>
-<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js"></script>
 </head>
 <body>
 <canvas id="renderCanvas"></canvas><div id="rotateNotice">VEYLORIA için telefonu yatay konuma çevir.</div>
@@ -165,15 +165,21 @@ async function loadEnemyAssets(){
   archer:'https://gobkit.com/freebies/human006/OrcLegionArcher.glb',
   golem:'https://gobkit.com/freebies/human010/BloodironJuggernaut.glb'
  };
+ let loaded=0,failed=[];
  for(const [type,url] of Object.entries(assets)){
   try{
+   if(!BABYLON.SceneLoader||!BABYLON.SceneLoader.LoadAssetContainerAsync)throw new Error('GLB yükleyicisi kayıtlı değil. Babylon.js ve yükleyici sürümlerini kontrol et.');
    const file=url.substring(url.lastIndexOf('/')+1),base=url.substring(0,url.lastIndexOf('/')+1);
    const container=await BABYLON.SceneLoader.LoadAssetContainerAsync(base,file,scene);
-   enemyAssetContainers[type]=container;
+   if(!container||!container.rootNodes||!container.rootNodes.length)throw new Error('Model dosyası boş veya kök nesne içermiyor.');
+   enemyAssetContainers[type]=container;loaded++;
    enemies.filter(e=>e.type===type&&!e.dying).forEach(attachEnemyAsset);
-  }catch(err){console.error('VEYLORIA asset yüklenemedi:',type,url,err);}
+  }catch(err){failed.push(type+': '+(err&&err.message?err.message:String(err)));console.error('VEYLORIA asset yüklenemedi:',type,url,err);}
  }
  enemyAssetLoading=false;
+ if(active){
+  $('hint').textContent=loaded===3?'Hazır 3D düşman modelleri yüklendi.':loaded+' / 3 düşman modeli yüklendi'+(failed.length?' · '+failed[0]:'');
+ }
 }
 function spawnEnemy(){
  const roll=Math.random(),type=roll<.48?'goblin':roll<.8?'archer':'golem';
