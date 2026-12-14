@@ -136,12 +136,13 @@ camera.lockedTarget=player;
 scene.onBeforeRenderObservable.add(()=>{if(player&&camera){camera.target.copyFrom(player.position);if(cameraShake>0){camera.target.x+=(Math.random()-.5)*cameraShake*.16;camera.target.y+=(Math.random()-.5)*cameraShake*.1;}}});
 }
 function playEnemyAnimation(e,names,loop=true){
- if(!e.animationGroups||!e.animationGroups.length)return;
+ if(!e.animationGroups||!e.animationGroups.length)return false;
  const wanted=names.map(n=>n.toLowerCase());
- const group=e.animationGroups.find(g=>wanted.includes(g.name.toLowerCase()));
- if(!group||e.currentAnim===group.name)return;
+ const group=e.animationGroups.find(g=>wanted.includes(g.name.toLowerCase()))||e.animationGroups.find(g=>wanted.some(n=>g.name.toLowerCase().includes(n)));
+ if(!group)return false;
+ if(e.currentAnim===group.name&&group.isPlaying)return true;
  e.animationGroups.forEach(g=>{if(g!==group)g.stop();});
- group.start(loop);e.currentAnim=group.name;
+ group.start(loop);e.currentAnim=group.name;return true;
 }
 function attachEnemyAsset(e){
  const container=enemyAssetContainers[e.type];if(!container||e.modelPivot)return;
@@ -155,7 +156,7 @@ function attachEnemyAsset(e){
   e.modelRoots.forEach(n=>{n.parent=e.modelPivot;});
   e.animationGroups=instance.animationGroups||[];
   e.procMeshes.forEach(m=>{if(m&&!m.isDisposed())m.setEnabled(false);});
-  playEnemyAnimation(e,['idle'],true);
+  e.animationNames=e.animationGroups.map(g=>g.name);e.currentAnim='';playEnemyAnimation(e,['idle'],true);
  }catch(err){console.warn('VEYLORIA asset instance error:',e.type,err);}
 }
 async function loadEnemyAssets(){
@@ -251,17 +252,26 @@ for(let e of enemies){
     const bolt=BABYLON.MeshBuilder.CreateSphere('enemyArrow',{diameter:.2},scene);bolt.position=e.root.position.add(new BABYLON.Vector3(0,1.15,0));bolt.material=mat('enemyArrowMat'+Math.random(),'#e0d7bd','#b7a98c');
     const aim=player.position.add(new BABYLON.Vector3(0,.85,0)).subtract(bolt.position).normalize();hostileShots.push({mesh:bolt,dir:aim,speed:8.5,damage:e.damage,life:2.2});
    }else if(dodgeTime<=0&&d<=e.attackRange+.35){applyPlayerDamage(Math.max(1,e.damage-getCharacterStats().defense));burst(player.position.add(new BABYLON.Vector3(0,.8,0)),e.type==='golem'?'#a6a6a0':'#d28b73');}
-   if(e.warning){e.warning.dispose();e.warning=null;}e.attackCooldown=e.attackRate;e.attackAnim=e.type==='golem'?.7:.38;
+   if(e.warning){e.warning.dispose();e.warning=null;}e.attackCooldown=e.attackRate;
   }
  }else if(e.type==='archer'){
   if(d>8){dir.normalize();e.root.position.addInPlace(dir.scale(e.speed*dt));}
   else if(d<5){dir.normalize();e.root.position.subtractInPlace(dir.scale(e.speed*dt));}
-  if(d<=11&&d>=4.5&&e.attackCooldown<=0){e.windup=.48;e.warning=BABYLON.MeshBuilder.CreateTorus('archerWarning',{diameter:1.25,thickness:.055,tessellation:24},scene);e.warning.position.copyFrom(e.root.position);e.warning.position.y=.08;e.warning.material=mat('archerWarningMat','#ff8b4c','#ff4b24');e.warning.material.alpha=.7;}
+  if(d<=11&&d>=4.5&&e.attackCooldown<=0){e.windup=.48;e.attackAnim=e.windup;e.warning=BABYLON.MeshBuilder.CreateTorus('archerWarning',{diameter:1.25,thickness:.055,tessellation:24},scene);e.warning.position.copyFrom(e.root.position);e.warning.position.y=.08;e.warning.material=mat('archerWarningMat','#ff8b4c','#ff4b24');e.warning.material.alpha=.7;}
  }else if(d>e.attackRange){dir.normalize();e.root.position.addInPlace(dir.scale(e.speed*dt));}
- else if(e.attackCooldown<=0){e.windup=e.type==='golem'?.82:.42;e.warning=BABYLON.MeshBuilder.CreateTorus('meleeWarning',{diameter:e.type==='golem'?2.3:1.55,thickness:.07,tessellation:28},scene);e.warning.position.copyFrom(e.root.position);e.warning.position.y=.08;e.warning.material=mat('meleeWarningMat','#ff684c','#ff2c20');e.warning.material.alpha=.72;}
+ else if(e.attackCooldown<=0){e.windup=e.type==='golem'?.82:.42;e.attackAnim=e.windup;e.warning=BABYLON.MeshBuilder.CreateTorus('meleeWarning',{diameter:e.type==='golem'?2.3:1.55,thickness:.07,tessellation:28},scene);e.warning.position.copyFrom(e.root.position);e.warning.position.y=.08;e.warning.material=mat('meleeWarningMat','#ff684c','#ff2c20');e.warning.material.alpha=.72;}
  if(d>.08)e.root.rotation.y=Math.atan2(dir.x,dir.z);
- const enemyMoving=Math.hypot(e.root.position.x-prevEnemyX,e.root.position.z-prevEnemyZ)>.001;e.phase+=dt*(enemyMoving?8:2);e.attackAnim=Math.max(0,e.attackAnim-dt);if(e.attackAnim>0)playEnemyAnimation(e,['attack'],false);else playEnemyAnimation(e,[enemyMoving?'walk':'idle',enemyMoving?'run':'idle'],true);
- const swing=Math.sin(e.phase)*(enemyMoving?.42:.035),attackPose=e.attackAnim>0?Math.sin((.32-e.attackAnim)/.32*Math.PI)*.9:0;
+ const enemyMoving=Math.hypot(e.root.position.x-prevEnemyX,e.root.position.z-prevEnemyZ)>.001;e.phase+=dt*(enemyMoving?8:2);e.attackAnim=Math.max(0,e.attackAnim-dt);
+ const attacking=e.attackAnim>0;
+ const hasAttackClip=attacking?playEnemyAnimation(e,['attack','combat','slash','shoot','strike'],false):false;
+ if(!attacking||!hasAttackClip)playEnemyAnimation(e,[enemyMoving?'walk':'idle',enemyMoving?'run':'idle',enemyMoving?'move':'idle'],true);
+ const swing=Math.sin(e.phase)*(enemyMoving?.42:.035),attackPose=attacking?Math.sin(Math.min(1,(e.type==='golem'?.82:.48-e.attackAnim)/(e.type==='golem'?.82:.48))*Math.PI)*.9:0;
+ if(e.modelPivot){
+  e.modelPivot.position.y=enemyMoving?Math.abs(Math.sin(e.phase*2))*(e.type==='golem'?.045:.035):0;
+  e.modelPivot.rotation.z=enemyMoving?Math.sin(e.phase)*.025:0;
+  if(attacking&&!hasAttackClip){e.modelPivot.rotation.x=-attackPose*.16;e.modelPivot.position.z=-attackPose*.12;}
+  else{e.modelPivot.rotation.x=0;e.modelPivot.position.z=0;}
+ }
  if(e.limbs.leftLeg){e.limbs.leftLeg.rotation.x=swing;e.limbs.rightLeg.rotation.x=-swing;e.limbs.leftArm.rotation.x=-swing*.65;e.limbs.rightArm.rotation.x=swing*.65;}
  if(e.type==='golem'){e.limbs.leftArm.rotation.x+=attackPose*.9;e.limbs.rightArm.rotation.x+=attackPose*.9;e.root.position.y=enemyMoving?Math.abs(Math.sin(e.phase*2))*.035:0;}
  else if(e.type==='goblin'){e.limbs.rightArm.rotation.x-=attackPose*1.4;e.limbs.leftArm.rotation.x-=attackPose*.45;e.root.position.y=enemyMoving?Math.abs(Math.sin(e.phase*2))*.045:0;}
